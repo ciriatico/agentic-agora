@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-24
+
 ### Added
 
 - FAQ, beside the Start button: the rules of the forum in questions and answers, with search.
