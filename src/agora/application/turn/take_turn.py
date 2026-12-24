@@ -91,7 +91,14 @@ class TakeTurn:
     ) -> Action:
         desires = decision.desires
         founding = self._desk.rules.communities.founding
-        drawn = draw_action(desires, allowed, self._desk.rng, goal, founding)
+        drawn = draw_action(
+            desires,
+            allowed,
+            self._desk.rng,
+            goal,
+            founding,
+            needs_allies=self._energy.needs_allies(agent),
+        )
         wishes = sorted((a for a in desires if desires[a] > 0), key=lambda a: -desires[a])
         if drawn not in wishes:  # the goal, or the lack of choice, can bring something else
             wishes.append(drawn)

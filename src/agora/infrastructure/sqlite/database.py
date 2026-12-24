@@ -276,6 +276,10 @@ DROP TABLE code_rounds;
 DROP TABLE rivals;
 ALTER TABLE settings DROP COLUMN language_pace;
 """,
+    # The default went down; whoever had chosen another number keeps it.
+    """
+UPDATE settings SET acts_before_founding = 2 WHERE acts_before_founding = 4;
+""",
 )
 
 

@@ -1,9 +1,12 @@
+import random
+
 import pytest
 
 from agora.domain.actions import Action
-from agora.domain.communities import Role
+from agora.domain.communities import CommunityRules, Role
 from agora.domain.energy import MOST, START, Mode, affordable
 from agora.domain.entities import LifeEventKind
+from agora.domain.policies import draw_action
 
 
 def energy(forum, agent):
@@ -84,6 +87,29 @@ async def test_whoever_the_user_calls_speaks_without_energy(forum, rivals):
     assert energy(forum, ana) == 0
 
 
+async def test_a_community_is_the_refuge_of_whoever_ran_out(forum, rivals):
+    ana, _ = rivals
+    forum.service.open_topic("T", "Hi")
+    forum.service.set_community_rules(CommunityRules(acts_before_founding=0))
+    forum.storage.agents.change_energy(ana.id, -MOST)
+    forum.model.wants("found_community", name="Cult", purpose="Survive")
+    await forum.act(ana)
+    [founded] = forum.storage.communities.list()
+    assert founded.is_admin(ana.id) and energy(forum, ana) == 0
+
+
+def test_need_pushes_towards_allies():
+    wishes = {Action.REPLY: 1.0, Action.TALK: 1.0}
+
+    def talks(**need):
+        rng = random.Random(1)
+        drawn = [draw_action(wishes, frozenset(wishes), rng, **need) for _ in range(2000)]
+        return drawn.count(Action.TALK) / len(drawn)
+
+    assert talks() == pytest.approx(1 / 2.2, abs=0.04)
+    assert talks(needs_allies=True) == pytest.approx(2 / 3.2, abs=0.04)
+
+
 def test_everybody_enters_a_competition_with_the_same(forum, rivals):
     ana, _ = rivals
     forum.storage.agents.change_energy(ana.id, MOST)
@@ -99,4 +125,7 @@ def test_everybody_enters_a_competition_with_the_same(forum, rivals):
 
 
 def test_what_can_be_afforded():
-    assert affordable([Action.REPLY, Action.FOUND, Action.TALK], 2) == {Action.REPLY, Action.TALK}
+    assert affordable([Action.REPLY, Action.CREATE, Action.FOUND], 2) == {
+        Action.REPLY,
+        Action.FOUND,
+    }
