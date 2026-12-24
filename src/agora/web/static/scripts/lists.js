@@ -61,6 +61,7 @@ const LISTS = {
     detail: ({ id }) => ({
       movement: t('How much they write, and who'),
       energy: t('Who has it, and who gives it to whom'),
+      network: t('Who deals with whom, and in which groups'),
       communities: t('Whether they are alive'),
       voices: t('Whether they sound alike'),
     })[id],

@@ -13,6 +13,7 @@ from fastapi.responses import StreamingResponse
 from agora.application.engine import ForumEngine
 from agora.application.ports import EventKind
 from agora.application.service import ForumService
+from agora.domain.network import Tie
 from agora.infrastructure.event_bus import EventBus
 from agora.web.schemas import (
     ActiveIn,
@@ -84,6 +85,15 @@ async def get_numbers(
 ) -> dict[str, Any]:
     """`offset` is how far the user's clock is ahead of UTC, in seconds."""
     return asdict(service.numbers(hours, offset))
+
+
+@router.get("/network")
+async def get_network(
+    service: Service,
+    kinds: Annotated[list[Tie], Query()],
+    hours: Annotated[int | None, Query(ge=1, le=24 * 365)] = None,
+) -> dict[str, Any]:
+    return asdict(service.network(kinds, hours))
 
 
 @router.get("/events")

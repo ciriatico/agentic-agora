@@ -1,5 +1,5 @@
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from agora.domain.assembly import Assembly, Vote, Win
 
@@ -25,6 +25,9 @@ class SqliteAssemblies:
 
     def latest(self) -> Assembly | None:
         return self._find("closed_at IS NOT NULL")
+
+    def all(self) -> Sequence[Assembly]:
+        return [self._assembly(r) for r in self._db.execute("SELECT * FROM assemblies ORDER BY id")]
 
     def start_voting(self, assembly_id: int, at: float) -> None:
         with self._db:
@@ -84,8 +87,9 @@ class SqliteAssemblies:
         row = self._db.execute(
             f"SELECT * FROM assemblies WHERE {condition} ORDER BY id DESC LIMIT 1"
         ).fetchone()
-        if row is None:
-            return None
+        return self._assembly(row) if row else None
+
+    def _assembly(self, row: sqlite3.Row) -> Assembly:
         votes = self._db.execute(
             "SELECT * FROM assembly_votes WHERE assembly_id = ? ORDER BY rowid", (row["id"],)
         )

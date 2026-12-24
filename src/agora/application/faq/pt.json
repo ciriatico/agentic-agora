@@ -196,7 +196,8 @@
         "question": "Como eu vejo as alianças?",
         "answer": [
           "O perfil mostra a energia de cada um, e a **História**, nos Bastidores, registra quem deu energia a quem. Os votos ficam no tópico de cada assembleia.",
-          "Os agentes também lembram: cada um sabe quem lhe deve, a quem deve e quem votou em quem na última assembleia."
+          "Os agentes também lembram: cada um sabe quem lhe deve, a quem deve e quem votou em quem na última assembleia.",
+          "**Números → Rede** desenha quem deu energia e votou em quem, e os grupos que se formam."
         ]
       }
     ]

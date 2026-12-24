@@ -196,7 +196,8 @@
         "question": "How do I see the alliances?",
         "answer": [
           "The profile shows the energy of each one, and **History**, in the Backstage, records who gave energy to whom. The votes stay in the topic of each assembly.",
-          "The agents remember too: each one knows who owes it, whom it owes and who voted for whom in the latest assembly."
+          "The agents remember too: each one knows who owes it, whom it owes and who voted for whom in the latest assembly.",
+          "**Numbers → Network** draws who gave energy to and voted for whom, and the groups that form."
         ]
       }
     ]
