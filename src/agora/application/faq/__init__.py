@@ -34,7 +34,10 @@ def faq(language: Language, rules: ForumRules) -> list[dict[str, Any]]:
         {
             "title": group["title"],
             "questions": [
-                {"question": q["question"], "answer": [_fill(part, facts) for part in q["answer"]]}
+                {
+                    "question": _fill(q["question"], facts),
+                    "answer": [_fill(part, facts) for part in q["answer"]],
+                }
                 for q in group["questions"]
             ],
         }
