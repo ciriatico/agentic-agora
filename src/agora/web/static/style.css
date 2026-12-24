@@ -212,7 +212,7 @@ body>header h1 {
   color: var(--night);
 }
 
-#open-settings {
+.icon {
   display: grid;
   place-items: center;
   width: 44px;
@@ -220,7 +220,7 @@ body>header h1 {
   padding: 0;
 }
 
-#open-settings[aria-current] {
+.icon[aria-current] {
   background: var(--mint);
   color: var(--night);
 }
@@ -1208,4 +1208,276 @@ dialog .check {
 
 code {
   font: var(--backstage);
+}
+
+/* The numbers of the forum. Marks have a single color: full is public, outlined is private. */
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin-block: var(--space-3) var(--space-4);
+}
+
+.tile {
+  max-width: 200px;
+}
+
+.tile b {
+  display: block;
+  font: 700 36px/42px var(--font-display);
+}
+
+.tile span {
+  display: block;
+}
+
+.periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.periods button {
+  font: var(--caption);
+  padding: 2px 12px;
+}
+
+.periods [aria-pressed=true] {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
+}
+
+.public {
+  background: var(--connector);
+}
+
+.private {
+  border: 1.5px solid var(--connector);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.legend .private {
+  margin-left: var(--space-3);
+}
+
+.columns {
+  position: relative;
+  display: flex;
+  height: 170px;
+  padding-top: 24px;
+  border-bottom: 1px solid var(--muted);
+}
+
+.columns .most {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.column {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+}
+
+.column i {
+  width: calc(100% - 3px);
+  max-width: 24px;
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
+}
+
+.column:hover {
+  background: var(--chosen);
+}
+
+.tip {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  bottom: 100%;
+  left: 0;
+  width: max-content;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--ground);
+  font: var(--caption);
+  pointer-events: none;
+}
+
+.column .tip {
+  bottom: 60%;
+}
+
+.column:nth-last-child(-n+8) .tip,
+.cursor.left .tip {
+  left: auto;
+  right: 0;
+}
+
+.column:hover .tip,
+.cursor.shown .tip {
+  display: block;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-block: 4px var(--space-2);
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: 130px minmax(0,1fr) 64px;
+  align-items: center;
+  gap: 0 12px;
+  padding-block: 5px;
+}
+
+.meter .bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+
+.meter .bar i {
+  min-width: 3px;
+  border-radius: 0 3px 3px 0;
+}
+
+.meter .note {
+  grid-column: 2/-1;
+}
+
+.value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.value.none {
+  font-weight: 600;
+  color: var(--tension);
+}
+
+.energy-line {
+  display: grid;
+  grid-template-columns: 130px minmax(0,1fr) 32px;
+  align-items: center;
+  gap: 12px;
+  padding-block: 4px;
+}
+
+.lines+.axis {
+  margin-inline: 142px 44px;
+}
+
+.plot {
+  position: relative;
+  height: 110px;
+}
+
+.energy-line .plot {
+  height: 40px;
+}
+
+.plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.plot path {
+  fill: none;
+  stroke: var(--connector);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.plot .floor {
+  stroke: var(--line);
+  stroke-width: 1px;
+}
+
+.cursor {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px solid var(--muted);
+}
+
+.cursor.shown {
+  display: block;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--caption);
+}
+
+th,
+td {
+  padding: 6px 0 6px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-weight: 400;
+}
+
+th:first-child {
+  padding-left: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+thead th {
+  color: var(--muted);
+}
+
+.heading:has(.periods) {
+  flex-wrap: wrap;
+}
+
+#reader .heading:has(.periods) h2 {
+  flex: none;
+  overflow-wrap: normal;
+}
+
+@media(max-width:600px) {
+  #controls {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  #controls button:not(.icon) {
+    padding-inline: 12px;
+  }
+
+  .meter,
+  .energy-line {
+    grid-template-columns: 90px minmax(0,1fr) 44px;
+  }
+
+  .lines+.axis {
+    margin-inline: 102px 56px;
+  }
 }

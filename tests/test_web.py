@@ -100,6 +100,13 @@ def test_the_mode_only_takes_known_values(client):
     assert client.patch("/api/preferences", json={"mode": "other"}).status_code == 422
 
 
+def test_numbers(client):
+    client.post("/api/topics", json={"title": "T", "text": "Hi"})
+    found = client.get("/api/numbers?hours=24&offset=-10800").json()
+    assert found["voices"]["between"] is None and found["movement"]["bars"] == []
+    assert client.get("/api/numbers?hours=0").status_code == 422
+
+
 def test_goals_communities_and_library(client):
     goal = {"name": "Cupid", "description": "Match couples.", "favors": ["chat"]}
     goal_id = client.post("/api/goals", json=goal).json()["id"]

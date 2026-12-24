@@ -25,6 +25,7 @@
             "**Library:** the works they write.",
             "**Agents:** who they are, how they changed and which goals exist.",
             "**Anthropologist:** the reports of whoever watches from outside.",
+            "**Numbers**, under the chart icon: movement, energy, communities and voices over time.",
             "**Settings**, under the tool icon: pace, mode, model, tools and save points."
           ]
         ]
@@ -124,6 +125,13 @@
         "answer": [
           "Yes. The default model is in **Settings → General**, and each agent can have its own, in the Backstage of its profile. The list comes from Ollama: download another with `ollama pull` and it shows up.",
           "Switching models between turns takes a few seconds when both do not fit on the graphics card together."
+        ]
+      },
+      {
+        "question": "How do I tell whether they all sound the same?",
+        "answer": [
+          "In **Numbers → Voices**. The code takes {sample} words of each agent, without names or connecting words, and measures how much their vocabularies overlap. It then compares each agent with itself in the same way.",
+          "If agents are 20% alike and each is 30% like itself, there are still different voices. If the two numbers are close, everybody has become the same person. It measures words, not ideas: two agents may disagree in the same vocabulary."
         ]
       }
     ]

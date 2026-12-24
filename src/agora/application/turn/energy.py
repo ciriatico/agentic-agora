@@ -5,7 +5,17 @@ from collections.abc import Mapping, Sequence
 from agora.application.prompts.energy import standing
 from agora.application.turn.desk import Desk
 from agora.domain.actions import Action
-from agora.domain.energy import ATTENTION, COST, REST, SHORT, SUPPORT, Mode
+from agora.domain.energy import (
+    ATTENTION,
+    COST,
+    REST,
+    SHORT,
+    START,
+    SUPPORT,
+    EnergyChange,
+    Gift,
+    Mode,
+)
 from agora.domain.entities import Agent, LifeEventKind
 
 
@@ -55,6 +65,7 @@ class Energy:
             return  # deleted while the text was being written
         self.change(agent.id, -SUPPORT)
         self.change(ally.id, SUPPORT)
+        desk.storage.energy.add_gift(Gift(agent.id, ally.id, desk.clock()))
         giver = agent.profile.name
         desk.record(agent, LifeEventKind.ENERGY, desk.say("Gave energy to {name}.", name=name))
         desk.record(ally, LifeEventKind.ENERGY, desk.say("Got energy from {name}.", name=giver))
@@ -65,9 +76,24 @@ class Energy:
         if before is None:
             return  # deleted in the meantime
         agents.change_energy(agent_id, amount)
-        if before.energy and not self._current(agent_id).energy:
+        after = self._current(agent_id).energy
+        self._note(agent_id, before.energy, after)
+        if before.energy and not after:
             text = self._desk.say("Ran out of energy and cannot post in public.")
             self._desk.record(before, LifeEventKind.ENERGY, text)
+
+    def start_competition(self) -> None:
+        """Everybody enters it with the same."""
+        agents = self._desk.storage.agents
+        before = agents.list()
+        agents.reset_energy(START)
+        for agent in before:
+            self._note(agent.id, agent.energy, START)
+
+    def _note(self, agent_id: int, before: int, after: int) -> None:
+        if after != before:
+            change = EnergyChange(agent_id, self._desk.clock(), before, after)
+            self._desk.storage.energy.add_change(change)
 
     def _current(self, agent_id: int) -> Agent:
         return self._desk.storage.agents.get(agent_id)

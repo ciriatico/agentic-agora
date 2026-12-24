@@ -10,6 +10,7 @@ from agora.application.engine import ForumEngine
 from agora.application.faq import faq
 from agora.application.interview import Interview
 from agora.application.live import LiveStatus, Place
+from agora.application.numbers import Numbers, measure
 from agora.application.ports import (
     Event,
     EventKind,
@@ -27,7 +28,7 @@ from agora.application.turn.energy import Energy
 from agora.application.turn.society import Society
 from agora.domain.actions import Action
 from agora.domain.communities import Community, CommunityRules, Invite, Message, Role
-from agora.domain.energy import START, Mode
+from agora.domain.energy import Mode
 from agora.domain.entities import (
     Agent,
     AgentProfile,
@@ -122,6 +123,9 @@ class ForumService:
 
     def faq(self) -> list[dict[str, Any]]:
         return faq(self._storage.preferences.get().language, self._desk.rules)
+
+    def numbers(self, hours: int | None = None, offset: int = 0) -> Numbers:
+        return measure(self._storage, self._desk.clock(), hours, offset)
 
     # Agents
 
@@ -340,7 +344,7 @@ class ForumService:
     def set_mode(self, mode: Mode) -> None:
         """Everybody enters a competition with the same energy."""
         if mode is Mode.COMPETITIVE and self._storage.preferences.get().mode is Mode.FREE:
-            self._storage.agents.reset_energy(START)
+            self._energy.start_competition()
         self._change_preferences(mode=mode)
 
     def set_pause(self, seconds: int) -> None:

@@ -54,6 +54,16 @@ const LISTS = {
     detail: report => formatTime(report.created_at),
     action: () => button('new-study', t('Request study'), () => openStudyDialog()),
   },
+  number: {
+    label: 'Numbers',
+    title: ({ label }) => t(label),
+    detail: ({ id }) => ({
+      movement: t('How much they write, and who'),
+      energy: t('Who has it, and who gives it to whom'),
+      communities: t('Whether they are alive'),
+      voices: t('Whether they sound alike'),
+    })[id],
+  },
   setting: {
     label: 'Settings',
     title: ({ id }) => ({ general: t('General'), communities: t('Communities'), tools: t('Tools'), saves: t('Save and start over') })[id],
@@ -115,21 +125,28 @@ const group = kind => el('section', { class: 'group' }, kind !== 'topic' && head
 
 const hasNews = kind => KINDS[kind].grows && store.kind !== kind && itemsOf(kind).some(item => unreadCount(kind, item) > 0)
 
-export const setupLists = () => $('#open-settings').addEventListener('click', () => store.forum && openScreen('settings'))
+/** The screens that are icons beside the Start button, apart from the menu. */
+const ICONS = ['numbers', 'settings']
+
+export function setupLists() {
+  for (const name of ICONS) $(`#open-${name}`).addEventListener('click', () => store.forum && openScreen(name))
+}
 
 export function renderLists() {
   const screen = currentScreen()
   document.body.dataset.screen = screen
-  render($('#screens'), ...Object.entries(SCREENS).filter(([name]) => name !== 'settings').map(([name, { label, lists }]) => {
+  render($('#screens'), ...Object.entries(SCREENS).filter(([name]) => !ICONS.includes(name)).map(([name, { label, lists }]) => {
     const news = lists.some(hasNews)
     return button(`screen-${name}`, t(label), () => openScreen(name), {
       'aria-current': screen === name && 'page', class: news && 'news', title: news && t('Something new'),
     })
   }))
-  const settings = $('#open-settings') // an icon, apart from the menu
-  settings.title = t('Settings')
-  settings.setAttribute('aria-label', t('Settings'))
-  settings.toggleAttribute('aria-current', screen === 'settings')
+  for (const name of ICONS) {
+    const icon = $(`#open-${name}`)
+    icon.title = t(SCREENS[name].label)
+    icon.setAttribute('aria-label', t(SCREENS[name].label))
+    icon.toggleAttribute('aria-current', screen === name)
+  }
   render($('#list-head'), screen === 'square' && heading('topic'))
   render($('#list'), ...SCREENS[screen].lists.map(group))
 }

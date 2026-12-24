@@ -22,6 +22,7 @@ async function request(method, path, body) {
 
 export const api = {
   faq: () => request('GET', '/faq'),
+  numbers: hours => request('GET', `/numbers?offset=${-60 * new Date().getTimezoneOffset()}${hours ? `&hours=${hours}` : ''}`),
   setRunning: running => request('PUT', '/engine', { running }),
   setPreferences: changes => request('PATCH', '/preferences', changes),
   startOver: () => request('POST', '/reset'),

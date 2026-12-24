@@ -12,6 +12,7 @@ from agora.application.turn.inner_life import REFLECT_EVERY, REMEMBER_EVERY
 from agora.domain.actions import Action
 from agora.domain.energy import ATTENTION, COST, MOST, REST, SHORT, START, SUPPORT
 from agora.domain.entities import RECENT_POSTS, Language
+from agora.domain.numbers import SAMPLE
 from agora.domain.policies import ForumRules
 
 
@@ -62,4 +63,5 @@ def _facts(rules: ForumRules) -> dict[str, int]:
         "support": SUPPORT,
         "rest": REST,
         "short": SHORT,
+        "sample": SAMPLE,
     }

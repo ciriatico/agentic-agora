@@ -280,6 +280,29 @@ ALTER TABLE settings DROP COLUMN language_pace;
     """
 UPDATE settings SET acts_before_founding = 2 WHERE acts_before_founding = 4;
 """,
+    """
+CREATE TABLE energy_changes (  -- no foreign keys: the record outlives the agents
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent_id INTEGER NOT NULL,
+    created_at REAL NOT NULL,
+    before INTEGER NOT NULL,
+    after INTEGER NOT NULL
+);
+CREATE TABLE energy_gifts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    giver_id INTEGER NOT NULL,
+    receiver_id INTEGER NOT NULL,
+    created_at REAL NOT NULL
+);
+-- Until here, gifts were only told in the histories, in the language of the forum.
+INSERT INTO energy_gifts (giver_id, receiver_id, created_at)
+SELECT e.agent_id, a.id, e.created_at
+FROM life_events e JOIN agents a
+    ON e.text IN ('Gave energy to ' || a.name || '.', 'Deu energia a ' || a.name || '.')
+WHERE e.kind = 'energy' AND a.id != e.agent_id
+GROUP BY e.id
+ORDER BY e.id;
+""",
 )
 
 

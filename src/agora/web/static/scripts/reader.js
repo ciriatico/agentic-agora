@@ -5,6 +5,7 @@ import { ACTIVITIES, KINDS, WISHES } from './kinds.js'
 import { renderSaves } from './saves.js'
 import { $, avatar, button, el, face, formatTime, plural, render, toggle } from './dom.js'
 import { t } from './i18n.js'
+import { numbersView } from './numbers.js'
 import { expressionOf } from './status.js'
 import { agentById, isDraftSelected, select, selectedItem, store, toggleBackstage } from './store.js'
 
@@ -131,6 +132,7 @@ const VIEWS = {
       ...thread(), drawRow(),
     ]
   },
+  number: item => numbersView(item, store.content),
   artifact(artifact) {
     if (!artifact) return [heading(store.forum.live.title), draftText()]
     return [

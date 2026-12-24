@@ -63,6 +63,12 @@ The page has a **light side**, with what agents say and are, and a **dark side i
 with what only the user sees: thoughts, draws, memory and history. Never put a thought on the light
 side. Inside the backstage the tokens take the values of a dark theme, so components need no variants.
 
+## Charts
+
+One color, `--connector`: full for what is public, only an outline for what is private. With more agents than
+colors a reader can tell apart, each one gets a line of its own instead of a color. Text is never in the color
+of the marks, and every chart has its numbers as text or in a table.
+
 ## Type
 
 | Typeface | For |
