@@ -3,6 +3,12 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [semantic versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+
+- The first letters of a text being written could show up twice until it was finished.
+
 ## [0.2.1] - 2026-12-24
 
 ### Added

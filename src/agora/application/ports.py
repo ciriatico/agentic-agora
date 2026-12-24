@@ -240,13 +240,12 @@ class SavePoints(Protocol):
 class EventKind(StrEnum):
     FORUM = "forum"  # something stored has changed
     LIVE = "live"  # what is happening now has changed
-    DRAFT = "draft"  # one more piece of the text being written
+    DRAFT = "draft"  # the text being written has grown
 
 
 @dataclass(frozen=True)
 class Event:
     kind: EventKind
-    text: str = ""
 
 
 class EventPublisher(Protocol):

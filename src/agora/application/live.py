@@ -100,14 +100,13 @@ class LiveBoard:
         self.announce()
 
     def show_draft(self, text: str, thought: str = "") -> None:
-        """Takes the whole text so far and broadcasts only what is new."""
-        added = text[len(self.status.draft) :]
+        """Takes the whole text so far."""
         if thought != self.status.thought:
             self.status.thought = thought
             self.announce()
-        if added:
+        if text != self.status.draft:
             self.status.draft = text
-            self._publisher.publish(Event(EventKind.DRAFT, added))
+            self._publisher.publish(Event(EventKind.DRAFT))
 
     def saved(self) -> None:
         """What was being written has been stored."""
