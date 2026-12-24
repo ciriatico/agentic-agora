@@ -1,4 +1,4 @@
-import { renderAgents } from './agents.js'
+import { renderRoster } from './agents.js'
 import { setupDialogs } from './dialogs.js'
 import { renderLists } from './lists.js'
 import { renderDraft, renderReader, setupReply } from './reader.js'
@@ -10,7 +10,7 @@ subscribe(change => {
   if (!store.forum) return
   if (change === 'draft') return renderDraft()
   renderStatus()
-  renderAgents()
+  renderRoster()
   renderLists()
   renderReader(change)
 })

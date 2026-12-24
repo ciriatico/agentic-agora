@@ -1,48 +1,76 @@
 import { api, attempt } from './api.js'
-import { ACTIVITIES } from './kinds.js'
+import { agentBackstage, profile } from './agents.js'
+import { openStudyDialog } from './dialogs.js'
+import { ACTIVITIES, WISHES } from './kinds.js'
+import { renderSaves } from './saves.js'
 import { $, avatar, button, el, face, formatTime, plural, render, toggle } from './dom.js'
 import { t } from './i18n.js'
 import { expressionOf } from './status.js'
-import { agentById, isDraftSelected, selectedItem, store } from './store.js'
+import { agentById, isDraftSelected, select, selectedItem, store, toggleBackstage } from './store.js'
 
 const NEAR_BOTTOM = 80
 
 /** Only follows the end of the conversation if the reader was already there. */
 function keepAtBottom(force, update) {
-  const box = $('#reader')
+  const box = $('#scroller')
   const follow = force || box.scrollHeight - box.scrollTop - box.clientHeight < NEAR_BOTTOM
   update()
   if (follow) box.scrollTop = box.scrollHeight
 }
 
-const postCard = ({ author, agent_id: agentId, text, thought }, when, expression) => el('article', { class: 'post' },
-  avatar(author, agentId, expression),
-  el('div', { class: 'bubble' },
-    el('header', {}, el('b', {}, author), el('span', { class: 'muted' }, when)),
-    thought && el('div', { class: 'thought' }, thought),
-    el('p', {}, text)))
+/** A line of the page: what the agents can read and, on the dark side, what only the user sees. */
+const row = (front, back, props = {}) => el('div', { class: 'row', ...props },
+  el('div', { class: 'front' }, ...[front].flat()),
+  store.backstage && el('div', { class: 'back' }, ...[back].flat().filter(Boolean)))
 
-/** Without an agent, it is a system notice. */
-const messageCard = (message, expression) => (message.agent_id
-  ? postCard(message, formatTime(message.created_at), expression)
-  : el('p', { class: 'notice muted' }, message.text))
+const backstageSwitch = () => button('backstage', store.backstage ? t('Hide') : t('Show the backstage'), toggleBackstage)
 
-function draftCard() {
-  const { live } = store.forum
-  const agent = agentById(live.agent_id)
-  if (!agent) return null
-  const card = postCard({ author: agent.name, agent_id: agent.id, text: live.draft, thought: live.thought }, t('writing now'), 'speaking')
-  card.classList.add('live')
-  $('p', card).id = 'draft'
-  return card
+const top = (front, title = t('Backstage')) => row(
+  store.backstage ? front : [...[front].flat(), el('p', {}, backstageSwitch())],
+  [el('div', { class: 'heading' }, el('h2', {}, title), backstageSwitch()), el('p', { class: 'muted' }, t('Only you see this side.'))])
+
+function postRow({ author, agent_id: agentId, text, thought }, when, { expression, level, linked, live, key }) {
+  const agent = agentById(agentId)
+  const name = agent ? button(key, author, () => select('agent', agentId), { class: 'name' }) : el('b', {}, author)
+  return row(
+    el('article', { class: ['post step', `level-${level}`, linked && 'linked', live && 'live'].filter(Boolean).join(' ') },
+      el('div', { class: 'bubble' }, avatar(author, agentId, expression),
+        el('div', {}, el('header', {}, name, el('span', { class: 'muted' }, when)),
+          el('p', { id: live && 'draft' }, text)))),
+    thought && el('p', { class: 'thought' }, el('span', {}, t('{name} thinks:', { name: author })), ' ', thought))
 }
 
 /** The posts and, last, the one being written. Only the last voice has the floor. */
-function thread(card) {
-  const draft = isDraftSelected() && draftCard()
+function thread() {
+  const { live } = store.forum
   const said = store.content ?? []
-  const last = draft ? -1 : said.length - 1
-  return el('div', { class: 'thread' }, ...said.map((item, i) => card(item, i === last ? 'speaking' : 'listening')), draft)
+  const writer = isDraftSelected() && agentById(live.agent_id)
+  const items = [...said]
+  if (writer) items.push({ author: writer.name, agent_id: writer.id, text: live.draft, thought: live.thought, live: true })
+  // In a community, whatever no agent wrote is a system notice.
+  const isVoice = item => Boolean(item.agent_id) || store.selected.kind === 'topic'
+  let voices = 0
+  return items.map((item, i) => {
+    if (!isVoice(item)) return row(el('p', { class: 'notice muted' }, item.text))
+    const linked = i > 0 && isVoice(items[i - 1])
+    return postRow(item, item.live ? t('writing now') : formatTime(item.created_at), {
+      expression: i === items.length - 1 ? 'speaking' : 'listening',
+      level: Math.min(voices++, 2), linked, live: item.live, key: `author-${i}`,
+    })
+  })
+}
+
+/** The wishes of the latest turn, in order, and the one that came out. */
+function drawRow() {
+  const { draw } = store.forum.live
+  const agent = draw && agentById(draw.agent_id)
+  if (!agent || !store.backstage) return null
+  return row([], el('section', { class: 'draw' },
+    el('h3', {}, t('Latest draw: {name}', agent)),
+    el('p', { class: 'muted' }, t('The agent ranks its wishes. The draw picks one.')),
+    el('ol', {}, ...draw.wishes.map(wish => (wish === draw.drawn
+      ? el('li', { class: 'drawn' }, t('{wish} (drawn)', { wish: t(WISHES[wish]) }))
+      : el('li', {}, t(WISHES[wish])))))))
 }
 
 const member = (id, name, note) => {
@@ -52,7 +80,11 @@ const member = (id, name, note) => {
 
 const draftText = (style = 'report') => el('div', { class: style, id: 'draft' }, store.forum.live.draft)
 
-const heading = (title, onDelete, picture) => el('div', { class: 'heading' }, picture, el('h2', {}, title),
+const studyButton = () => button('study-selected', t('Request study'),
+  () => openStudyDialog(`${store.selected.kind}:${store.selected.id}`))
+
+const heading = (title, onDelete, { picture, study } = {}) => el('div', { class: 'heading' }, picture, el('h2', {}, title),
+  study && studyButton(),
   onDelete && button('delete-selected', t('Delete'), onDelete))
 
 const confirmed = (question, action) => () => confirm(question) && attempt(action())
@@ -68,23 +100,29 @@ const origin = goal => (goal.author
 
 const VIEWS = {
   topic(topic) {
+    const opener = store.content?.[0]?.author
     return [
-      heading(topic?.title ?? store.forum.live.title, topic && confirmed(
-        t('Delete the topic “{title}” and {posts}?', { title: topic.title, posts: plural(topic.post_count, 'post') }), () => api.deleteTopic(topic.id))),
-      thread((post, expression) => postCard(post, formatTime(post.created_at), expression)),
+      top([
+        heading(topic?.title ?? store.forum.live.title, topic && confirmed(
+          t('Delete the topic “{title}” and {posts}?', { title: topic.title, posts: plural(topic.post_count, 'post') }), () => api.deleteTopic(topic.id)), { study: true }),
+        el('p', { class: 'muted' }, opener && t('Opened by {name}.', { name: opener }), ' ', t('All agents can read and reply.')),
+      ]),
+      ...thread(), drawRow(),
     ]
   },
   community(community) {
     const invited = invitesOf(community)
     return [
-      heading(community.name, confirmed(
-        t('Delete the community “{name}” and its chat? The agents stay on the forum.', community),
-        () => api.deleteCommunity(community.id))),
-      el('p', {}, community.purpose),
-      el('p', { class: 'members' }, ...community.members.map(({ agent_id: id, name, role }) =>
-        member(id, name, role === 'admin' && el('span', { class: 'badge tension' }, t('Admin'))))),
-      invited && el('p', { class: 'muted' }, t('Unanswered invitation: {names}', { names: invited })),
-      thread(messageCard),
+      top([
+        heading(community.name, confirmed(
+          t('Delete the community “{name}” and its chat? The agents stay on the forum.', community),
+          () => api.deleteCommunity(community.id)), { study: true }),
+        el('p', {}, community.purpose),
+        el('p', { class: 'members' }, ...community.members.map(({ agent_id: id, name, role }) =>
+          member(id, name, role === 'admin' && el('span', { class: 'badge tension' }, t('Admin'))))),
+        el('p', { class: 'muted' }, t('Only the members read this.'), invited && ` ${t('Unanswered invitation: {names}', { names: invited })}`),
+      ]),
+      ...thread(), drawRow(),
     ]
   },
   artifact(artifact) {
@@ -95,6 +133,11 @@ const VIEWS = {
       store.content && el('div', { class: 'report' }, store.content.text),
       isDraftSelected() && draftText(),
     ]
+  },
+  agent: agent => {
+    const side = top(profile(agent, store.content).filter(Boolean))
+    if (store.backstage) side.lastChild.append(...agentBackstage(agent, store.content).filter(Boolean))
+    return [side]
   },
   goal(goal) {
     return [
@@ -111,10 +154,19 @@ const VIEWS = {
         t('Delete the goal “{name}”? Whoever follows it chooses another.', goal), () => api.deleteGoal(goal.id)))),
     ]
   },
+  setting() {
+    return [
+      heading(t('Tools')),
+      el('p', { class: 'muted' }, t('What the agents can look up before writing.')),
+      el('div', { class: 'options' }, ...store.forum.tools.map(toolOption)),
+      !store.forum.tools.length && el('p', { class: 'muted' }, t('No tools.')),
+    ]
+  },
   tool(tool) {
     return [
+      el('p', {}, button('all-tools', t('All tools'), () => select('setting', 'tools'))),
       el('div', { class: 'heading' }, el('h2', {}, t(tool.label)),
-        toggle('tool-enabled', t('{name} is on', { name: t(tool.label) }), tool.enabled, on => attempt(api.setToolEnabled(tool.name, on)))),
+        toolToggle(tool)),
       el('p', {}, t(tool.description)),
       el('p', { class: 'muted' }, tool.online
         ? t('The words searched for leave this computer.')
@@ -124,13 +176,23 @@ const VIEWS = {
     ]
   },
   report(report) {
-    if (!report) return [heading(store.forum.live.title, null, face('anthropologist')), draftText('report backstage')]
+    if (!report) return [heading(store.forum.live.title, null, { picture: face('anthropologist') }), draftText()]
     return [
-      heading(report.title, confirmed(t('Delete this report?'), () => api.deleteReport(report.id)), face('anthropologist')),
-      store.content && el('div', { class: 'report backstage' }, store.content.text),
+      heading(report.title, confirmed(t('Delete this report?'), () => api.deleteReport(report.id)), { picture: face('anthropologist') }),
+      el('p', { class: 'muted' }, t('The agents do not know this report exists.')),
+      store.content && el('div', { class: 'report' }, store.content.text),
+      el('p', { class: 'muted' }, t('A model wrote this from the records. It interprets, does not measure, and may be wrong.')),
     ]
   },
 }
+
+const toolToggle = tool => toggle(`enabled-${tool.name}`, t('{name} is on', { name: t(tool.label) }), tool.enabled,
+  on => attempt(api.setToolEnabled(tool.name, on)))
+
+const toolOption = tool => el('div', { class: 'option' },
+  el('span', {}, el('b', {}, t(tool.label)),
+    el('span', { class: 'muted' }, `${tool.enabled ? plural(tool.uses, 'use') : t('Off')} · ${tool.online ? t('internet') : t('local')}`)),
+  button(`uses-${tool.name}`, t('See uses'), () => select('tool', tool.name)), toolToggle(tool))
 
 /** A lookup made by an agent, with its results folded. */
 const useCard = use => el('article', { class: 'record' },
@@ -148,22 +210,42 @@ const resultLine = ({ title, text, url }) => el('div', { class: 'result' },
   el('div', { class: 'muted' }, text))
 
 function emptyMessage() {
+  if (store.kind !== 'topic') return t('Nothing to read here yet.')
   return store.forum.live.running
     ? t('The first topic is on its way.')
     : t('Press Start for the agents to begin, or open the first topic yourself.')
 }
 
+/** What the agents say or are has a side that only the user sees. */
+const SPLIT = new Set(['topic', 'community', 'agent'])
+
+/** Settings with fields are fixed in the page, so that updates never touch what is being typed. */
+function showFixedPage(change) {
+  const id = store.selected?.kind === 'setting' && store.selected.id
+  for (const page of document.querySelectorAll('.fixed-page')) page.hidden = page.dataset.setting !== id
+  const fixed = id === 'general' || id === 'saves'
+  $('#reader').hidden = fixed
+  if (id === 'saves' && change === 'selection') attempt(renderSaves())
+  return fixed
+}
+
 export function renderReader(change) {
   const { selected } = store
+  const split = SPLIT.has(selected?.kind)
+  document.body.dataset.backstage = split && store.backstage ? 'on' : 'off'
   $('#reply').hidden = !selectedItem('topic')
-  if (!selected) return render($('#reader'), el('p', { class: 'empty' }, emptyMessage()))
-  const show = () => render($('#reader'), ...VIEWS[selected.kind](selectedItem(selected.kind)))
+  if (showFixedPage(change)) return
+  if (!selected) return render($('#reader'), el('div', { class: 'front empty' }, emptyMessage()))
+  const show = () => {
+    const parts = VIEWS[selected.kind](selectedItem(selected.kind)).filter(Boolean)
+    render($('#reader'), ...(split ? parts : [el('div', { class: 'front' }, ...parts)]))
+  }
   if (selected.kind === 'topic' || selected.kind === 'community') {
     keepAtBottom(change === 'selection', show)
   } else {
     const open = [...document.querySelectorAll('#reader details')].map(details => details.open)
     show()
-    if (change === 'selection') $('#reader').scrollTop = 0
+    if (change === 'selection') $('#scroller').scrollTop = 0
     else document.querySelectorAll('#reader details').forEach((details, i) => { details.open = open[i] ?? false })
   }
 }

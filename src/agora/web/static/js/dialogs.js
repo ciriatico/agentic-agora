@@ -2,7 +2,7 @@ import { api } from './api.js'
 import { $, el, plural } from './dom.js'
 import { t } from './i18n.js'
 import { ACTIVITIES } from './kinds.js'
-import { goalOf, select, selectedItem, store } from './store.js'
+import { goalOf, select, store } from './store.js'
 
 let editedAgent = null
 let givenGoal = '' // id of the goal the user had already given to it
@@ -36,7 +36,8 @@ export function openTopicDialog() {
   open($('#topic-dialog'))
 }
 
-export function openStudyDialog() {
+/** `target` is what comes chosen, as in `topic:3`. */
+export function openStudyDialog(target = 'forum') {
   const { agents, topics, communities } = store.forum
   const dialog = $('#study-dialog')
   const total = [...topics.map(t => t.post_count), ...communities.map(c => c.message_count)].reduce((a, b) => a + b, 0)
@@ -47,8 +48,7 @@ export function openStudyDialog() {
     el('optgroup', { label: t('Agents') }, ...agents.map(a => option(`agent:${a.id}`, t('{name}, {age} years old', a), a.post_count + a.message_count))),
     el('optgroup', { label: t('Topics') }, ...topics.map(t => option(`topic:${t.id}`, t.title, t.post_count))),
     el('optgroup', { label: t('Communities') }, ...communities.map(c => option(`community:${c.id}`, c.name, c.message_count))))
-  const { selected } = store
-  if (selectedItem('topic') || selectedItem('community')) $('select', dialog).value = `${selected.kind}:${selected.id}`
+  $('select', dialog).value = target
   open(dialog)
 }
 
@@ -90,6 +90,7 @@ export function setupDialogs() {
     if (before) await api.updateAgent(before.id, agent)
     else editedAgent = await api.addAgent(agent) // if the goal fails, saving again only edits it
     if (goal !== givenGoal) await api.assignGoal(editedAgent.id, goal ? Number(goal) : null)
+    if (!before) select('agent', editedAgent.id)
   })
   setupForm($('#topic-dialog'), async values => {
     const { id } = await api.openTopic(values)
@@ -101,5 +102,4 @@ export function setupDialogs() {
     const { id } = await api.addGoal({ name, description, favors })
     select('goal', id)
   })
-  $('#new-agent').addEventListener('click', () => openAgentDialog())
 }

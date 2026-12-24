@@ -27,10 +27,23 @@ export function describePhase(live) {
   }
 }
 
+export const isActing = agent => Boolean(store.forum.live.phase) && store.forum.live.agent_id === agent.id
+
+export function describeAgent(agent) {
+  const { live } = store.forum
+  if (!agent.active) return t('Off')
+  if (isActing(agent)) {
+    const phase = describePhase(live)
+    return phase[0].toUpperCase() + phase.slice(1)
+  }
+  if (live.queue.includes(agent.id)) return t('Waiting to speak')
+  return live.running ? t('Waiting its turn') : t('Paused')
+}
+
 /** Which face an agent wears now. Lime and a tail are only for the one who has the floor. */
 export function expressionOf(agent) {
   const { live } = store.forum
-  if (live.phase && live.agent_id === agent.id) return live.phase === 'writing' ? 'speaking' : 'thinking'
+  if (isActing(agent)) return live.phase === 'writing' ? 'speaking' : 'thinking'
   if (!agent.active) return 'quiet'
   return agent.boredom >= 1 ? 'bored' : 'listening'
 }
@@ -58,8 +71,8 @@ export function renderStatus() {
     const writing = beingWritten()
     render($('#now'),
       face(live.study_title ? 'anthropologist' : expressionOf(agentById(live.agent_id))),
-      el('span', {}, el('b', {}, who), ` ${t('is')} ${describePhase(live)} `,
-        el('span', { class: 'muted', id: 'elapsed' }, elapsed())),
+      el('span', { class: 'doing', title: describePhase(live) }, el('b', {}, who), ` ${t('is')} ${describePhase(live)}`),
+      el('span', { class: 'muted', id: 'elapsed' }, elapsed()),
       writing && !isDraftSelected() &&
         el('button', { type: 'button', 'data-key': 'watch', onclick: () => select(writing.kind, writing.id) },
           writing.id === DRAFT ? t('Watch') : t('Open')),

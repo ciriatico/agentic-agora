@@ -1,14 +1,15 @@
 import { api, attempt } from './api.js'
-import { openGoalDialog, openStudyDialog, openTopicDialog } from './dialogs.js'
-import { $, button, el, formatTime, plural, render } from './dom.js'
+import { openAgentDialog, openGoalDialog, openStudyDialog, openTopicDialog } from './dialogs.js'
+import { $, button, el, face, formatTime, plural, render } from './dom.js'
 import { t } from './i18n.js'
-import { KINDS } from './kinds.js'
-import { isSelected, itemsOf, select, showTab, store, unreadCount } from './store.js'
+import { KINDS, SCREENS } from './kinds.js'
+import { describeAgent, expressionOf } from './status.js'
+import { currentScreen, isSelected, itemsOf, openScreen, select, store, unreadCount } from './store.js'
 
 const people = community => community.members.map(member => member.name).join(', ')
 
-/** Each tab: its name, what to say when it is empty and the second line of each item. */
-const TABS = {
+/** Each list: its name, what to say when it is empty and the second line of each item. */
+const LISTS = {
   topic: {
     label: 'Topics',
     empty: 'No topics yet.',
@@ -24,10 +25,18 @@ const TABS = {
     detail: community => `${plural(community.message_count, 'message')} · ${people(community)}`,
   },
   artifact: {
-    label: 'Library',
+    label: 'Works',
     empty: 'No works yet. Give an agent the goal of writing, under Edit, or wait until one wants to.',
     title: artifact => artifact.title,
     detail: artifact => [artifact.kind, artifact.author, artifact.chapters > 1 && t('{chapters} chapters', artifact)].filter(Boolean).join(' · '),
+  },
+  agent: {
+    label: 'Agents',
+    empty: 'No agents. Add at least two for a conversation.',
+    title: agent => agent.name,
+    detail: describeAgent,
+    face: expressionOf,
+    action: () => button('new-agent', t('Add'), () => openAgentDialog()),
   },
   goal: {
     label: 'Goals',
@@ -36,34 +45,42 @@ const TABS = {
     detail: goal => `${goal.enabled ? plural(goal.followers.length, 'agent') : t('Off')}${goal.author && ` · ${t('created by {name}', { name: goal.author })}`}`,
     action: () => button('new-goal', t('Create goal'), openGoalDialog),
   },
-  tool: {
-    label: 'Tools',
-    empty: 'No tools.',
-    title: tool => t(tool.label),
-    detail: tool => `${tool.enabled ? plural(tool.uses, 'use') : t('Off')} · ${tool.online ? t('internet') : t('local')}`,
-  },
   report: {
-    label: 'Anthropologist',
+    label: 'Reports',
     empty: 'Ask for the summary of a topic, the portrait of an agent or a community, or a reading of the whole forum.',
     title: report => report.title,
     detail: report => formatTime(report.created_at),
-    action: () => button('new-study', t('Request study'), openStudyDialog),
+    action: () => button('new-study', t('Request study'), () => openStudyDialog()),
+  },
+  setting: {
+    label: 'Settings',
+    title: ({ id }) => ({ general: t('General'), tools: t('Tools'), saves: t('Save and start over') })[id],
+    detail: ({ id }) => ({
+      general: t('Posts, pace, name and language'),
+      tools: t('What the agents look things up in'),
+      saves: t('Save points of the forum'),
+    })[id],
   },
 }
 
+/** The lookups of a tool are part of the settings of the tools. */
+const isOpen = (kind, id) => isSelected(kind, id) || (kind === 'setting' && id === 'tools' && store.kind === 'tool')
+
 function itemButton(kind, item) {
-  const tab = TABS[kind]
+  const list = LISTS[kind]
   const id = item[KINDS[kind].key]
-  const open = isSelected(kind, id)
+  const open = isOpen(kind, id)
   const unread = KINDS[kind].grows && !open ? unreadCount(kind, item) : 0
-  const badge = tab.badge?.(item)
+  const badge = list.badge?.(item)
   return el('button', {
     type: 'button', class: 'item', 'data-key': `${kind}-${id}`, 'aria-current': String(open), onclick: () => select(kind, id),
   },
-  el('b', {}, tab.title(item)),
-  badge && el('span', { class: 'badge' }, t(badge)),
-  el('span', { class: 'muted' }, `${tab.detail(item)} `),
-  unread > 0 && el('span', { class: 'muted unread' }, plural(unread, 'new one')))
+  list.face && face(list.face(item)),
+  el('span', {},
+    el('b', {}, list.title(item)),
+    badge && el('span', { class: 'badge' }, t(badge)),
+    el('span', { class: 'muted' }, `${list.detail(item)} `),
+    unread > 0 && el('span', { class: 'muted unread' }, plural(unread, 'new one'))))
 }
 
 function pendingStudies() {
@@ -73,14 +90,29 @@ function pendingStudies() {
     button('cancel-studies', t('Cancel'), () => attempt(api.cancelStudies())))
 }
 
+function entries(kind) {
+  const items = itemsOf(kind)
+  return [
+    kind === 'report' && pendingStudies(),
+    ...items.map(item => itemButton(kind, item)),
+    !items.length && el('p', { class: 'muted' }, t(LISTS[kind].empty)),
+  ]
+}
+
+const group = kind => el('section', { class: 'group' },
+  el('div', { class: 'heading' }, el('h2', {}, t(LISTS[kind].label)), LISTS[kind].action?.()),
+  ...entries(kind).filter(Boolean))
+
+const hasNews = kind => KINDS[kind].grows && store.kind !== kind && itemsOf(kind).some(item => unreadCount(kind, item) > 0)
+
 export function renderLists() {
-  render($('#tabs'), ...Object.entries(TABS).map(([kind, tab]) =>
-    button(`tab-${kind}`, t(tab.label), () => showTab(kind), { 'aria-current': String(store.tab === kind) })))
-  const tab = TABS[store.tab]
-  const items = itemsOf(store.tab)
-  render($('#list'),
-    tab.action && el('div', { class: 'list-action' }, tab.action()),
-    store.tab === 'report' && pendingStudies(),
-    ...items.map(item => itemButton(store.tab, item)),
-    !items.length && el('p', { class: 'muted' }, t(tab.empty)))
+  const screen = currentScreen()
+  document.body.dataset.screen = screen
+  render($('#screens'), ...Object.entries(SCREENS).map(([name, { label, lists }]) => {
+    const news = lists.some(hasNews)
+    return button(`screen-${name}`, t(label), () => openScreen(name), {
+      'aria-current': screen === name && 'page', class: news && 'news', title: news && t('Something new'),
+    })
+  }))
+  render($('#list'), ...SCREENS[screen].lists.map(group))
 }

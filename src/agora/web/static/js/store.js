@@ -1,17 +1,21 @@
 import { setLanguage } from './i18n.js'
-import { KINDS } from './kinds.js'
+import { KINDS, SCREENS } from './kinds.js'
 
 /** In place of the id, while the item is still being written. */
 export const DRAFT = 'draft'
 
 export const store = {
   forum: null, // as the server sends it, see snapshot_out in schemas.py
-  tab: 'topic', // which list shows on the left
+  kind: 'topic', // a key of KINDS: what the current screen is showing
   selected: null, // { kind: a key of KINDS, id: the item's or DRAFT }
   content: null, // what is inside the selected item; null while loading
   connected: true,
+  backstage: localStorage.getItem('backstage') !== 'hidden', // whether private thoughts show
 }
 let loadedSize = null // size of the item when its content was requested
+let awaited = null // { kind, id } of something just created, which the server has not announced yet
+const lastItem = {} // the last item opened of each kind
+const lastKind = {} // the last kind shown on each screen
 
 const listeners = new Set()
 export const subscribe = listener => listeners.add(listener)
@@ -25,8 +29,8 @@ export const agentById = id => store.forum.agents.find(agent => agent.id === id)
 export const goalOf = agentId =>
   store.forum.goals.find(goal => goal.followers.some(follower => follower.agent_id === agentId))
 export const isSelected = (kind, id) => store.selected?.kind === kind && store.selected.id === id
-export const itemsOf = kind => store.forum[KINDS[kind].list]
-const sizeOf = (kind, item) => KINDS[kind].size(item)
+export const itemsOf = kind => KINDS[kind].items(store.forum)
+const sizeOf = (kind, item) => KINDS[kind].size(item, store.forum)
 export const unreadCount = (kind, item) =>
   Math.max(0, sizeOf(kind, item) - (seen[`${kind}-${item.id}`] || 0))
 
@@ -47,13 +51,38 @@ export function isDraftSelected() {
   return Boolean(writing) && isSelected(writing.kind, writing.id)
 }
 
-export function showTab(tab) {
-  store.tab = tab
+export function toggleBackstage() {
+  store.backstage = !store.backstage
+  localStorage.setItem('backstage', store.backstage ? 'shown' : 'hidden')
   changed('forum')
 }
 
+export const currentScreen = () => KINDS[store.kind].screen
+
+/** Shows a kind, with the item that was open the last time or else the first one. */
+export function show(kind) {
+  const ids = itemsOf(kind).map(item => item[KINDS[kind].key])
+  const id = ids.includes(lastItem[kind]) ? lastItem[kind] : ids[0]
+  if (id !== undefined) return select(kind, id)
+  store.kind = lastKind[KINDS[kind].screen] = kind
+  store.selected = store.content = null
+  const writing = beingWritten()
+  if (writing?.kind === kind) return select(kind, writing.id)
+  changed('selection')
+}
+
+export const openScreen = name => show(lastKind[name] ?? SCREENS[name].lists[0])
+
+const exists = (kind, id) => itemsOf(kind).some(item => item[KINDS[kind].key] === id)
+
 export function select(kind, id) {
-  store.tab = kind
+  awaited = null
+  if (id !== DRAFT && !exists(kind, id)) {
+    awaited = { kind, id }
+    return
+  }
+  store.kind = lastKind[KINDS[kind].screen] = kind
+  if (id !== DRAFT) lastItem[kind] = id
   store.selected = { kind, id }
   store.content = loadedSize = null
   changed('selection')
@@ -81,6 +110,7 @@ async function load(change = 'forum') {
 }
 
 function followForum() {
+  if (awaited && exists(awaited.kind, awaited.id)) return select(awaited.kind, awaited.id)
   const { selected } = store
   if (selected?.id === DRAFT && !isDraftSelected()) {
     // The draft was published (it is the newest in the list) or canceled.
@@ -91,14 +121,7 @@ function followForum() {
   if (store.selected && store.selected.id !== DRAFT && !selectedItem(store.selected.kind)) {
     store.selected = store.content = null
   }
-  if (!store.selected) {
-    const writing = beingWritten()
-    const { tab } = store
-    if (store.forum.topics.length) select('topic', store.forum.topics[0].id)
-    else if (writing) select(writing.kind, writing.id)
-    if (store.selected && tab !== store.tab) return showTab(tab) // leave the reader on the tab they are on
-    if (store.selected) return
-  }
+  if (!store.selected && (itemsOf(store.kind).length || beingWritten()?.kind === store.kind)) return show(store.kind)
   changed('forum')
   const item = store.selected && selectedItem(store.selected.kind)
   if (item && sizeOf(store.selected.kind, item) !== loadedSize) load()

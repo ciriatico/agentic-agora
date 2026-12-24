@@ -1,16 +1,39 @@
 import { api } from './api.js'
 
+/** The screens, in the order of the menu, and the lists on the left of each. */
+export const SCREENS = {
+  square: { label: 'Square', lists: ['topic'] },
+  communities: { label: 'Communities', lists: ['community'] },
+  library: { label: 'Library', lists: ['artifact'] },
+  agents: { label: 'Agents', lists: ['agent', 'goal'] },
+  anthropologist: { label: 'Anthropologist', lists: ['report'] },
+  settings: { label: 'Settings', lists: ['setting'] },
+}
+
+const SETTINGS = [{ id: 'general' }, { id: 'tools' }, { id: 'saves' }]
+const immediate = async () => true // everything is already in the list
+
+/** Whatever may add to an agent's history: its own data, its goal, its roles and the end of its turn. */
+const lifeOf = (agent, { goals, communities, live }) => JSON.stringify([
+  agent,
+  goals.filter(goal => goal.followers.some(follower => follower.agent_id === agent.id)).map(goal => goal.id),
+  communities.flatMap(community => community.members.filter(member => member.agent_id === agent.id)),
+  live.agent_id === agent.id,
+])
+
 /**
  * What can be opened in the reader. The key is the `kind` of `store.selected` and the server's `live.place`.
  * `size` changes when the content does; `grows` says it only grows, so a smaller answer is a late one.
  */
 export const KINDS = {
-  topic: { list: 'topics', key: 'id', load: api.posts, size: topic => topic.post_count, grows: true },
-  community: { list: 'communities', key: 'id', load: api.messages, size: community => community.message_count, grows: true },
-  artifact: { list: 'artifacts', key: 'id', load: api.artifact, size: artifact => artifact.chapters },
-  goal: { list: 'goals', key: 'id', load: async () => true, size: () => 1 }, // everything is already in the list
-  tool: { list: 'tools', key: 'name', load: api.toolUses, size: tool => tool.uses },
-  report: { list: 'reports', key: 'id', load: api.report, size: () => 1 },
+  topic: { screen: 'square', items: forum => forum.topics, key: 'id', load: api.posts, size: topic => topic.post_count, grows: true },
+  community: { screen: 'communities', items: forum => forum.communities, key: 'id', load: api.messages, size: community => community.message_count, grows: true },
+  artifact: { screen: 'library', items: forum => forum.artifacts, key: 'id', load: api.artifact, size: artifact => artifact.chapters },
+  agent: { screen: 'agents', items: forum => forum.agents, key: 'id', load: api.history, size: lifeOf },
+  goal: { screen: 'agents', items: forum => forum.goals, key: 'id', load: immediate, size: () => 1 },
+  report: { screen: 'anthropologist', items: forum => forum.reports, key: 'id', load: api.report, size: () => 1 },
+  setting: { screen: 'settings', items: () => SETTINGS, key: 'id', load: immediate, size: () => 1 },
+  tool: { screen: 'settings', items: forum => forum.tools, key: 'name', load: api.toolUses, size: tool => tool.uses },
 }
 
 /** The actions a goal can favor, by the name the server uses. */
@@ -21,4 +44,16 @@ export const ACTIVITIES = {
   write: 'write works',
   research: 'research',
   chat: 'talk in the communities',
+}
+
+/** Everything an agent can wish for when it has the floor. */
+export const WISHES = {
+  ...ACTIVITIES,
+  stay_quiet: 'stay quiet',
+  found_community: 'found a community',
+  invite: 'invite somebody',
+  rule: 'use its power in a community',
+  leave_community: 'leave a community',
+  create_person: 'invent a person',
+  change_goal: 'change goals',
 }

@@ -28,6 +28,15 @@ class Place(StrEnum):
     REPORT = "report"
 
 
+@dataclass(frozen=True)
+class Draw:
+    """What an agent wished for, strongest first, and what came out."""
+
+    agent_id: int
+    wishes: list[str]
+    drawn: str
+
+
 @dataclass
 class LiveStatus:
     running: bool = False
@@ -43,6 +52,7 @@ class LiveStatus:
     study_title: str = ""  # set when the anthropologist is at work
     study_progress: str = ""
     pending_studies: list[str] = field(default_factory=list)
+    draw: Draw | None = None  # the latest one, kept until the next
     error: str = ""
     tokens_per_second: float | None = None
 
@@ -76,6 +86,10 @@ class LiveBoard:
         status.phase, status.phase_started_at, status.title = phase, self._clock(), title
         status.place = status.place_id = None
         status.draft = ""
+        self.announce()
+
+    def show_draw(self, draw: Draw | None) -> None:
+        self.status.draw = draw
         self.announce()
 
     def start_writing(self, place: Place, title: str = "", place_id: int | None = None) -> None:

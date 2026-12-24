@@ -304,3 +304,16 @@ async def test_names_are_unique(forum):
     with pytest.raises(ValidationError, match="already called"):
         forum.service.update_agent(bia.id, profile("Ana"))
     forum.service.update_agent(ana.id, profile("Ana", persona="Another."))
+
+
+async def test_the_page_sees_the_wishes_and_what_was_drawn(forum):
+    ana = forum.add()
+    forum.service.open_topic("T", "Hi")
+    forum.model.wants("stay_quiet", "reply")
+    await forum.act(ana)
+    draw = forum.live.draw
+    assert draw.agent_id == ana.id
+    assert draw.wishes == ["stay_quiet", "reply"]
+    assert draw.drawn in draw.wishes
+    forum.engine.stop()
+    assert forum.live.draw is None
