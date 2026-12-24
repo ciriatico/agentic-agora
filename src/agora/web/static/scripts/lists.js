@@ -123,15 +123,21 @@ const group = kind => el('section', { class: 'group' }, kind !== 'topic' && head
 
 const hasNews = kind => KINDS[kind].grows && store.kind !== kind && itemsOf(kind).some(item => unreadCount(kind, item) > 0)
 
+export const setupLists = () => $('#open-settings').addEventListener('click', () => store.forum && openScreen('settings'))
+
 export function renderLists() {
   const screen = currentScreen()
   document.body.dataset.screen = screen
-  render($('#screens'), ...Object.entries(SCREENS).map(([name, { label, lists }]) => {
+  render($('#screens'), ...Object.entries(SCREENS).filter(([name]) => name !== 'settings').map(([name, { label, lists }]) => {
     const news = lists.some(hasNews)
     return button(`screen-${name}`, t(label), () => openScreen(name), {
       'aria-current': screen === name && 'page', class: news && 'news', title: news && t('Something new'),
     })
   }))
+  const settings = $('#open-settings') // an icon, apart from the menu
+  settings.title = t('Settings')
+  settings.setAttribute('aria-label', t('Settings'))
+  settings.toggleAttribute('aria-current', screen === 'settings')
   render($('#list-head'), screen === 'square' && heading('topic'))
   render($('#list'), ...SCREENS[screen].lists.map(group))
 }

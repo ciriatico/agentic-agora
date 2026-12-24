@@ -189,6 +189,25 @@ body>header h1 {
   color: var(--night);
 }
 
+#open-settings {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+#open-settings[aria-current] {
+  background: var(--mint);
+  color: var(--night);
+}
+
+#controls {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
 #screens .news::after {
   content: "";
   display: inline-block;
@@ -200,7 +219,8 @@ body>header h1 {
   background: currentColor;
 }
 
-#toggle {
+#toggle,
+#open-faq {
   min-height: 44px;
   padding-inline: 20px;
 }
@@ -1145,4 +1165,60 @@ thead th {
 
 .pips .full {
   background: var(--connector);
+}
+
+/* The questions scroll; the search stays in sight. */
+#faq-dialog {
+  width: min(760px,94vw);
+}
+
+#faq-search {
+  width: 100%;
+  border-radius: var(--radius-pill);
+}
+
+#faq {
+  max-height: 64vh;
+  margin-top: var(--space-3);
+  overflow-y: auto;
+}
+
+#faq h4 {
+  margin: var(--space-4) 0 var(--space-1);
+  font: 700 16px/24px var(--font-display);
+}
+
+#faq section:first-child h4 {
+  margin-top: 0;
+}
+
+#faq details {
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+#faq summary {
+  padding: 10px 0;
+}
+
+#faq details[open] summary {
+  font-weight: 600;
+}
+
+#faq p,
+#faq ul {
+  margin: 0 0 12px;
+  max-width: 64ch;
+}
+
+#faq ul {
+  padding-left: 22px;
+}
+
+#faq li {
+  margin-bottom: 4px;
+}
+
+code {
+  font: var(--backstage);
 }

@@ -73,6 +73,11 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@router.get("/faq")
+async def get_faq(service: Service) -> list[dict[str, Any]]:
+    return service.faq()
+
+
 @router.get("/events")
 async def events(service: Service, bus: Bus) -> StreamingResponse:
     return StreamingResponse(

@@ -4,8 +4,10 @@ import re
 import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from typing import Any
 
 from agora.application.engine import ForumEngine
+from agora.application.faq import faq
 from agora.application.interview import Interview
 from agora.application.live import LiveStatus, Place
 from agora.application.ports import (
@@ -142,6 +144,9 @@ class ForumService:
             preferences=preferences,
             model=preferences.model or self._model.name,
         )
+
+    def faq(self) -> list[dict[str, Any]]:
+        return faq(self._storage.preferences.get().language, self._desk.rules)
 
     # Agents
 

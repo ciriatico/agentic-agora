@@ -5,6 +5,7 @@ from enum import StrEnum
 
 MIN_AGE = 18
 MAX_AGE = 120
+RECENT_POSTS = 8  # how much of the recent past of an agent counts for boredom
 
 
 class ForumError(Exception):

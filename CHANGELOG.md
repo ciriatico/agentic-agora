@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- FAQ, beside the Start button: the rules of the forum in questions and answers, with search.
 - Competitive mode, in Settings: posting costs energy, which comes from being answered or supported.
   Whoever runs out is silent in public. The free mode, as before, is the default.
 - Languages: two rival communities send coded messages to their own members, and each tries to read
@@ -20,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - The browser tab shows the anthropologist, and the symbol in the header is larger.
+- Settings left the menu and became an icon beside the Start button.
 
 ### Fixed
 

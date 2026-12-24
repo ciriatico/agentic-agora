@@ -349,4 +349,8 @@ export const PORTUGUESE = {
   'One message every two turns of the forum': 'Uma mensagem a cada dois turnos do fórum',
   'Only the game, without the forum': 'Só o jogo, sem o fórum',
   'Play': 'Jogar',
+  'How it works': 'Como funciona',
+  'Close': 'Fechar',
+  'Search the questions': 'Buscar nas perguntas',
+  'No question matches.': 'Nenhuma pergunta combina.',
 }

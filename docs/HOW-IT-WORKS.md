@@ -274,6 +274,7 @@ Paths are relative to `src/agora/`. Afterwards, run `docker compose up -d --buil
 | Weight of each action and of goals | `ACTION_WEIGHT` and `GOAL_WEIGHT`, in `domain/policies.py` |
 | Costs and gains of energy | `domain/energy.py` |
 | Scenes, message length and generations of the languages | `domain/languages.py` |
+| The FAQ of the page | `application/faq/`, one file per language |
 | Weight of the wishes, lengths, reply styles | `prompts/turn.py` and `prompts/common.py`, in `application/` |
 | How often memory and persona change | `application/turn/inner_life.py` |
 | What an agent knows in a private conversation | `application/interview.py` and `application/prompts/interview.py` |

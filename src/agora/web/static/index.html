@@ -13,7 +13,12 @@
   <h1><img src="/brand/signature-on-pine.svg" alt="Agentic Agora" width="189" height="40"></h1>
   <nav id="screens"></nav>
   <div id="now" role="status"></div>
-  <button type="button" id="toggle" class="primary"></button>
+  <div id="controls">
+    <button type="button" id="open-faq">FAQ</button>
+    <!-- Icon "tool" of Feather (feathericons.com), MIT license. -->
+    <button type="button" id="open-settings" data-key="screen-settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></button>
+    <button type="button" id="toggle" class="primary"></button>
+  </div>
 </header>
 <div id="alert" role="alert" hidden></div>
 <main>
@@ -138,6 +143,13 @@
   <p class="form-error" role="alert"></p>
   <div class="actions end"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Publish</button></div>
 </form></dialog>
+
+<dialog id="faq-dialog">
+  <div class="heading"><h3>How it works</h3><button type="button" data-close>Close</button></div>
+  <input id="faq-search" type="search" aria-label="Search the questions">
+  <div id="faq"></div>
+  <p id="faq-none" class="muted" hidden>No question matches.</p>
+</dialog>
 
 </body>
 </html>

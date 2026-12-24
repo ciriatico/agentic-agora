@@ -3,6 +3,7 @@ from collections.abc import Iterable, Sequence
 
 from agora.domain.energy import MOST
 from agora.domain.entities import (
+    RECENT_POSTS,
     Agent,
     AgentProfile,
     LifeEvent,
@@ -13,7 +14,6 @@ from agora.domain.entities import (
 from agora.infrastructure.sqlite.database import new_id, require_change
 
 GONE = "This agent no longer exists."
-RECENT_POSTS = 8  # how much of the recent past counts for boredom
 
 SELECT = f"""
 SELECT a.*,
