@@ -7,7 +7,7 @@ export const DRAFT = 'draft'
 export const store = {
   forum: null, // as the server sends it, see snapshot_out in schemas.py
   kind: 'topic', // a key of KINDS: what the current screen is showing
-  selected: null, // { kind: a key of KINDS, id: the item's or DRAFT }
+  selected: null, // { kind: a key of KINDS, id: the item's or DRAFT, part: the post or message to go to }
   content: null, // what is inside the selected item; null while loading
   connected: true,
   backstage: localStorage.getItem('backstage') !== 'hidden', // whether private thoughts show
@@ -75,7 +75,7 @@ export const openScreen = name => show(lastKind[name] ?? SCREENS[name].lists[0])
 
 const exists = (kind, id) => itemsOf(kind).some(item => item[KINDS[kind].key] === id)
 
-export function select(kind, id) {
+export function select(kind, id, part) {
   awaited = null
   if (id !== DRAFT && !exists(kind, id)) {
     awaited = { kind, id }
@@ -83,7 +83,7 @@ export function select(kind, id) {
   }
   store.kind = lastKind[KINDS[kind].screen] = kind
   if (id !== DRAFT) lastItem[kind] = id
-  store.selected = { kind, id }
+  store.selected = { kind, id, part }
   store.content = loadedSize = null
   changed('selection')
   load('selection')

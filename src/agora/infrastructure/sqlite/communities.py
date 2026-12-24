@@ -78,10 +78,10 @@ class SqliteCommunities:
             for r in rows
         ]
 
-    def add_message(self, community_id: int, message: Message) -> None:
+    def add_message(self, community_id: int, message: Message) -> int:
         self.get(community_id)
         with self._db:
-            self._db.execute(
+            cursor = self._db.execute(
                 "INSERT INTO messages "
                 "(community_id, agent_id, author, text, created_at, thought, work_id) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -95,6 +95,7 @@ class SqliteCommunities:
                     message.work_id,
                 ),
             )
+        return new_id(cursor)
 
     def start_work(self, community_id: int, title: str, kind: str, project: str, parts: int) -> int:
         with self._db:

@@ -21,6 +21,9 @@ const lifeOf = (agent, { goals, communities, live }) => JSON.stringify([
   live.agent_id === agent.id,
 ])
 
+/** Where a lookup is used is only known at the end of the turn. */
+const usesOf = (tool, { live }) => `${tool.uses} ${live.agent_id}`
+
 /**
  * What can be opened in the reader. The key is the `kind` of `store.selected` and the server's `live.place`.
  * `size` changes when the content does; `grows` says it only grows, so a smaller answer is a late one.
@@ -34,7 +37,7 @@ export const KINDS = {
   goal: { screen: 'agents', items: forum => forum.goals, key: 'id', load: immediate, size: () => 1 },
   report: { screen: 'anthropologist', items: forum => forum.reports, key: 'id', load: api.report, size: () => 1 },
   setting: { screen: 'settings', items: () => SETTINGS, key: 'id', load: immediate, size: () => 1 },
-  tool: { screen: 'settings', items: forum => forum.tools, key: 'name', load: api.toolUses, size: tool => tool.uses },
+  tool: { screen: 'settings', items: forum => forum.tools, key: 'name', load: api.toolUses, size: usesOf },
 }
 
 /** The actions a goal can favor, by the name the server uses. */
