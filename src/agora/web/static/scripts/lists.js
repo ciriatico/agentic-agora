@@ -70,7 +70,7 @@ const LISTS = {
     label: 'Settings',
     title: ({ id }) => ({ general: t('General'), communities: t('Communities'), tools: t('Tools'), saves: t('Save and start over') })[id],
     detail: ({ id }) => ({
-      general: t('Posts, energy, pace, name, language and model'),
+      general: t('Posts, mode, pace, name, language and model'),
       communities: t('When agents can found and join them'),
       tools: t('What the agents look things up in'),
       saves: t('Save points of the forum'),

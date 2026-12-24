@@ -27,6 +27,7 @@ from agora.web.schemas import (
     ModelIn,
     PostIn,
     PreferencesIn,
+    ResetIn,
     SaveIn,
     StudyIn,
     TopicIn,
@@ -159,8 +160,8 @@ async def change_preferences(body: PreferencesIn, service: Service) -> None:
 
 
 @router.post("/reset", status_code=204)
-async def start_over(service: Service) -> None:
-    service.start_over()
+async def start_over(body: ResetIn, service: Service) -> None:
+    service.start_over(body.mode)
 
 
 @router.get("/saves")

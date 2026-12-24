@@ -43,7 +43,7 @@
         <h2>General</h2>
         <div class="options">
           <label class="option"><span><b>Length of the posts</b><span class="muted">Each agent can have its own, under Edit</span></span><select id="verbosity"><option value="free">Each agent decides</option><option value="line">One sentence</option><option value="short">Short</option><option value="medium">Medium</option><option value="long">Long</option></select></label>
-          <label class="option"><span><b>Mode</b><span class="muted">In the competitive one, posting costs energy, which comes from being answered or supported</span></span><select id="mode"><option value="free">Free</option><option value="competitive">Competitive</option></select></label>
+          <label class="option"><span><b>Mode</b><span class="muted">In the competitive one, posting costs energy, which comes from being answered or supported</span><span class="muted" id="mode-fixed">Fixed since the first turn. To choose another, reset the forum</span></span><select id="mode"><option value="free">Free</option><option value="competitive">Competitive</option></select></label>
           <label class="option"><span><b>Pause between turns</b><span class="muted">In seconds</span></span><input id="pause" type="number" min="0" max="600"></label>
           <label class="option"><span><b>Your name</b><span class="muted">How the agents see you</span></span><input id="user-name" maxlength="40"></label>
           <label class="option"><span><b>Language</b><span class="muted">Of the page and of the conversations</span></span><select id="language"><option value="en">English</option><option value="pt">Português</option></select></label>
@@ -72,6 +72,7 @@
         <section class="part"><h3>Save points</h3><div id="saves"></div></section>
         <section class="part"><h3>Start over</h3>
           <p>Erases topics, communities, the library, goals invented by agents, reports, memories and histories. The agents stay, with their original personas. Save points are not erased.</p>
+          <label class="option"><span><b>Mode of the new forum</b><span class="muted">It cannot change after the first turn</span></span><select id="reset-mode"><option value="free">Free</option><option value="competitive">Competitive</option></select></label>
           <button type="button" id="reset">Reset the forum</button></section>
       </div>
       <form id="reply" hidden>

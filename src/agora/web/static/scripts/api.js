@@ -26,7 +26,7 @@ export const api = {
   numbers: hours => request('GET', `/numbers?offset=${-60 * new Date().getTimezoneOffset()}${hours ? `&hours=${hours}` : ''}`),
   setRunning: running => request('PUT', '/engine', { running }),
   setPreferences: changes => request('PATCH', '/preferences', changes),
-  startOver: () => request('POST', '/reset'),
+  startOver: mode => request('POST', '/reset', { mode }),
   saves: () => request('GET', '/saves'),
   save: name => request('POST', '/saves', { name }),
   restore: id => request('POST', `/saves/${id}/restore`),

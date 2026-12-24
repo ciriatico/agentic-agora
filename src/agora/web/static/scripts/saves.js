@@ -2,7 +2,7 @@
 import { api, attempt } from './api.js'
 import { $, button, el, formatTime, plural, render } from './dom.js'
 import { t } from './i18n.js'
-import { show } from './store.js'
+import { show, store } from './store.js'
 
 function saveRow(point) {
   const restore = async () => {
@@ -23,6 +23,7 @@ function saveRow(point) {
 }
 
 export async function renderSaves() {
+  if (document.activeElement !== $('#reset-mode')) $('#reset-mode').value = store.forum.mode
   const points = await api.saves()
   render($('#saves'), ...points.map(saveRow), !points.length && el('p', { class: 'muted' }, t('None yet.')))
 }
@@ -43,7 +44,7 @@ export function setupSaves() {
   })
   $('#reset').addEventListener('click', async () => {
     if (!confirm(t('Reset the forum? Whatever is not in a save point is lost.'))) return
-    try { await api.startOver() } catch (failure) { return alert(failure.message) }
+    try { await api.startOver($('#reset-mode').value) } catch (failure) { return alert(failure.message) }
     show('topic')
   })
 }

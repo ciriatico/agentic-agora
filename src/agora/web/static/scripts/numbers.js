@@ -100,9 +100,6 @@ const alliance = ({ one, other, given, returned }) => [
 
 function energy(numbers) {
   const { energy: lines, energy_since: since, alliances, end } = numbers
-  if (store.forum.mode !== 'competitive' && !since && !alliances.length) {
-    return [muted(t('Energy only counts in the competitive mode, which you turn on in Settings.'))]
-  }
   const most = store.forum.max_energy
   const start = Math.max(numbers.start, since ?? end)
   const mutual = alliances.filter(({ returned }) => returned).length

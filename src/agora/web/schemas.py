@@ -97,6 +97,10 @@ class PreferencesIn(BaseModel):
     mode: Mode | None = None
 
 
+class ResetIn(BaseModel):
+    mode: Mode
+
+
 class StudyIn(BaseModel):
     subject: Subject
     subject_id: int | None = None
@@ -148,6 +152,7 @@ def snapshot_out(snapshot: Snapshot) -> dict[str, Any]:
         "community_rules": asdict(preferences.communities),
         "model": snapshot.model,
         "mode": preferences.mode,
+        "started": snapshot.started,
         "max_energy": MOST,
         "max_pot": MOST_POT,
         "assembly": asdict(snapshot.assembly) if snapshot.assembly else None,

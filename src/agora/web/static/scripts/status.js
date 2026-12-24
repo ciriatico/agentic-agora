@@ -73,8 +73,9 @@ function showValue(selector, value) {
 /** The whole page changes color with the mode, and the header names it. */
 function showMode(mode) {
   document.documentElement.dataset.mode = mode
+  $('#filter [data-kind=assembly]').hidden = mode !== 'competitive'
   $('#open-mode span').textContent = mode === 'competitive' ? t('Competitive mode') : t('Free mode')
-  $('#open-mode').title = t('Change the mode')
+  $('#open-mode').title = t('The mode of this forum')
 }
 
 export function renderStatus() {
@@ -99,6 +100,8 @@ export function renderStatus() {
 
   showValue('#verbosity', store.forum.verbosity)
   showValue('#mode', store.forum.mode)
+  $('#mode').disabled = store.forum.started
+  $('#mode-fixed').hidden = !store.forum.started
   showValue('#language', store.forum.language)
   showValue('#pause', store.forum.pause_seconds)
   showValue('#user-name', store.forum.user_name)

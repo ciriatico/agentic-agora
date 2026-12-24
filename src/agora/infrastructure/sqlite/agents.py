@@ -86,9 +86,13 @@ class SqliteAgents:
             (MOST, amount, agent_id),
         )
 
-    def reset_energy(self, energy: int) -> None:
-        with self._db:
-            self._db.execute("UPDATE agents SET energy = ?", (energy,))
+    def have_acted(self) -> bool:
+        row = self._db.execute(
+            "SELECT EXISTS (SELECT 1 FROM agents WHERE last_turn_at IS NOT NULL) "
+            "OR EXISTS (SELECT 1 FROM posts WHERE agent_id IS NOT NULL) "
+            "OR EXISTS (SELECT 1 FROM messages WHERE agent_id IS NOT NULL)"
+        ).fetchone()
+        return bool(row[0])
 
     def record_turn(self, agent_id: int, at: float) -> None:
         self._change("UPDATE agents SET last_turn_at = ? WHERE id = ?", (at, agent_id))

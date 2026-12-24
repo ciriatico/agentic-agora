@@ -84,7 +84,7 @@ def test_history_studies_and_reports(client):
 
 def test_reset(client):
     client.post("/api/topics", json={"title": "T", "text": "Hi"})
-    assert client.post("/api/reset").status_code == 204
+    assert client.post("/api/reset", json={"mode": "competitive"}).status_code == 204
     assert client.get("/api/topics/1/posts").status_code == 404
 
 
@@ -137,7 +137,7 @@ def test_tools(client):
 def test_save_and_go_back(client):
     client.post("/api/topics", json={"title": "T", "text": "Hi"})
     assert client.post("/api/saves", json={"name": "Point"}).status_code == 201
-    client.post("/api/reset")
+    client.post("/api/reset", json={"mode": "competitive"})
     [point] = client.get("/api/saves").json()
     assert client.post(f"/api/saves/{point['id']}/restore").status_code == 204
     assert client.get("/api/topics/1/posts").json()[0]["text"] == "Hi"

@@ -170,12 +170,10 @@ async def test_an_agent_that_leaves_does_not_hold_up_the_assembly(forum, trio):
     assert [v.voter for v in forum.storage.assemblies.current().votes] == ["Bia"]
 
 
-async def test_changing_the_mode_ends_the_assembly(forum, trio):
-    assembly = await open_assembly(forum, trio)
-    forum.service.set_mode(Mode.FREE)
+async def test_starting_over_ends_the_assembly(forum, trio):
+    await open_assembly(forum, trio)
+    forum.service.start_over(Mode.FREE)
     assert forum.storage.assemblies.current() is None
-    assert "without a decision" in texts(forum, assembly.topic_id)[-1]
-    forum.service.start_over()
     assert forum.storage.assemblies.count() == 0
 
 
@@ -226,12 +224,9 @@ async def test_whoever_runs_a_community_can_pocket_the_pot(forum, trio, club):
     assert "- hand_out_pot:" not in decision_of(forum)
 
 
-def test_pots_have_a_limit_and_start_over_with_the_competition(forum, club):
+def test_pots_have_a_limit(forum, club):
     forum.storage.communities.change_pot(club.id, 99)
     assert forum.storage.communities.get(club.id).pot == MOST_POT
-    forum.service.set_mode(Mode.FREE)
-    forum.service.set_mode(Mode.COMPETITIVE)
-    assert forum.storage.communities.get(club.id).pot == START_POT
 
 
 def test_agents_know_who_owes_whom(forum, trio):

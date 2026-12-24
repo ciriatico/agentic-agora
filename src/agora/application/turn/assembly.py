@@ -61,12 +61,6 @@ class Assemblies:
         if waiting and storage.assemblies.count_turn() >= ROUNDS_BETWEEN * active:
             self._open(prize=active)
 
-    def dissolve(self) -> None:
-        """The mode changed: nothing under way survives it."""
-        topic_id = self._desk.storage.assemblies.dissolve()
-        if topic_id is not None:
-            self._announce(topic_id, self._desk.say("The assembly ended without a decision."))
-
     def _open(self, prize: int) -> None:
         """One of energy for each agent, all for the most voted."""
         desk, storage = self._desk, self._desk.storage

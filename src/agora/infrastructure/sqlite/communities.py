@@ -120,11 +120,6 @@ class SqliteCommunities:
             GONE,
         )
 
-    def reset_pots(self) -> None:
-        with self._db:
-            self._db.execute("UPDATE communities SET pot = ?", (START_POT,))
-            self._db.execute("DELETE FROM pot_moves")
-
     def add_pot_move(self, community_id: int, move: PotMove) -> None:
         with self._db:
             self._db.execute(

@@ -98,7 +98,7 @@ async function load(change = 'forum') {
   if (item) loadedSize = sizeOf(kind, item)
   let content
   try {
-    content = await KINDS[kind].load(id)
+    content = await KINDS[kind].load(id, store.forum)
   } catch { return } // deleted or offline: the next event fixes it
   if (selected !== store.selected) return
   if (KINDS[kind].grows) {
