@@ -1,13 +1,14 @@
 import { setLanguage } from './i18n.js'
 import { KINDS, SCREENS } from './kinds.js'
 
-/** In place of the id, while the item is still being written. */
-export const DRAFT = 'draft'
+/** In place of the id, while the item is still being written: several may be at the same time. */
+const draftId = act => `draft-${act.id}`
+export const isDraft = id => String(id).startsWith('draft-')
 
 export const store = {
   forum: null, // as the server sends it, see snapshot_out in schemas.py
   kind: 'topic', // a key of KINDS: what the current screen is showing
-  selected: null, // { kind: a key of KINDS, id: the item's or DRAFT, part: the post or message to go to }
+  selected: null, // { kind: a key of KINDS, id: the item's or a draft's, part: the post or message to go to }
   content: null, // what is inside the selected item; null while loading
   connected: true,
   following: false, // whether the selection is changing because of the forum, not of the user
@@ -41,16 +42,18 @@ export function selectedItem(kind) {
   return itemsOf(kind).find(item => item[KINDS[kind].key] === store.selected.id)
 }
 
-/** What is being written now, in the same shape as `selected`, or null. */
-export function beingWritten() {
-  const { place, place_id: id } = store.forum.live
-  return place && { kind: place, id: id ?? DRAFT }
-}
+/** What each agent, or the anthropologist, is doing now. */
+export const acts = () => store.forum.live.acts.filter(act => act.phase)
+export const actOf = agentId => acts().find(act => act.agent_id === agentId)
 
-export function isDraftSelected() {
-  const writing = beingWritten()
-  return Boolean(writing) && isSelected(writing.kind, writing.id)
-}
+/** What an act is writing, in the same shape as `selected`, or null. */
+export const writtenBy = act => act.place && { kind: act.place, id: act.place_id ?? draftId(act) }
+
+/** The acts writing in what is selected. */
+export const writingHere = () => acts().filter(act => {
+  const writing = writtenBy(act)
+  return writing && isSelected(writing.kind, writing.id)
+})
 
 export function toggleBackstage() {
   store.backstage = !store.backstage
@@ -60,6 +63,8 @@ export function toggleBackstage() {
 
 export const currentScreen = () => KINDS[store.kind].screen
 
+const firstWritten = kind => acts().map(writtenBy).find(writing => writing?.kind === kind)
+
 /** Shows a kind, with the item that was open the last time or else the first one. */
 export function show(kind) {
   const ids = itemsOf(kind).map(item => item[KINDS[kind].key])
@@ -67,8 +72,8 @@ export function show(kind) {
   if (id !== undefined) return select(kind, id)
   store.kind = lastKind[KINDS[kind].screen] = kind
   store.selected = store.content = null
-  const writing = beingWritten()
-  if (writing?.kind === kind) return select(kind, writing.id)
+  const writing = firstWritten(kind)
+  if (writing) return select(kind, writing.id)
   changed('selection')
 }
 
@@ -78,12 +83,12 @@ const exists = (kind, id) => itemsOf(kind).some(item => item[KINDS[kind].key] ==
 
 export function select(kind, id, part) {
   awaited = null
-  if (id !== DRAFT && !exists(kind, id)) {
+  if (!isDraft(id) && !exists(kind, id)) {
     awaited = { kind, id }
     return
   }
   store.kind = lastKind[KINDS[kind].screen] = kind
-  if (id !== DRAFT) lastItem[kind] = id
+  if (!isDraft(id)) lastItem[kind] = id
   store.selected = { kind, id, part }
   store.content = loadedSize = null
   changed('selection')
@@ -92,7 +97,7 @@ export function select(kind, id, part) {
 
 async function load(change = 'forum') {
   const { selected } = store
-  if (!selected || selected.id === DRAFT) return
+  if (!selected || isDraft(selected.id)) return
   const { kind, id } = selected
   const item = selectedItem(kind)
   if (item) loadedSize = sizeOf(kind, item)
@@ -119,16 +124,16 @@ function followForum() {
 /** Leaves what no longer exists for something that does, and brings what has changed. */
 function keepSelection() {
   const { selected } = store
-  if (selected?.id === DRAFT && !isDraftSelected()) {
+  if (selected && isDraft(selected.id) && !writingHere().length) {
     // The draft was published (it is the newest in the list) or canceled.
     store.selected = null
     const newest = itemsOf(selected.kind).reduce((a, b) => (a && a.id > b.id ? a : b), null)
     if (newest) return select(selected.kind, newest.id)
   }
-  if (store.selected && store.selected.id !== DRAFT && !selectedItem(store.selected.kind)) {
+  if (store.selected && !isDraft(store.selected.id) && !selectedItem(store.selected.kind)) {
     store.selected = store.content = null
   }
-  if (!store.selected && (itemsOf(store.kind).length || beingWritten()?.kind === store.kind)) return show(store.kind)
+  if (!store.selected && (itemsOf(store.kind).length || firstWritten(store.kind))) return show(store.kind)
   changed('forum')
   const item = store.selected && selectedItem(store.selected.kind)
   if (item && sizeOf(store.selected.kind, item) !== loadedSize) load()
@@ -150,7 +155,10 @@ export function connect(openFirst) {
     followForum()
   })
   source.addEventListener('draft', event => {
-    store.forum.live.draft += JSON.parse(event.data)
+    for (const [id, text] of Object.entries(JSON.parse(event.data))) {
+      const act = store.forum.live.acts.find(act => act.id === Number(id))
+      if (act) act.draft += text
+    }
     changed('draft')
   })
   source.addEventListener('error', () => {

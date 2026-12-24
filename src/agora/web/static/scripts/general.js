@@ -7,7 +7,7 @@ import { store } from './store.js'
 
 /** Each field, by the name of the preference it changes. */
 const FIELDS = {
-  verbosity: '#verbosity', mode: '#mode', pause_seconds: '#pause', user_name: '#user-name', language: '#language', model: '#model',
+  verbosity: '#verbosity', mode: '#mode', parallel: '#parallel', pause_seconds: '#pause', user_name: '#user-name', language: '#language', model: '#model',
 }
 const draft = {} // what was changed and not yet saved
 let saved = false // whether the latest thing that happened here was saving

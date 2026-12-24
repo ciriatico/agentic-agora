@@ -8,6 +8,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from agora.application.ports import MOST_PARALLEL
 from agora.application.turn.inner_life import REFLECT_EVERY, REMEMBER_EVERY
 from agora.domain.actions import Action
 from agora.domain.assembly import FEWEST, ROUNDS_BETWEEN
@@ -85,4 +86,5 @@ def _facts(rules: ForumRules) -> dict[str, int]:
         "most_pot": MOST_POT,
         "rounds_between": ROUNDS_BETWEEN,
         "fewest": FEWEST,
+        "most_parallel": MOST_PARALLEL,
     }

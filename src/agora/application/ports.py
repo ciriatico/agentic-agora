@@ -263,6 +263,9 @@ class ReportRepository(Protocol):
     def delete(self, report_id: int) -> None: ...
 
 
+MOST_PARALLEL = 8
+
+
 @dataclass(frozen=True)
 class Preferences:
     verbosity: Verbosity = Verbosity.SHORT
@@ -273,6 +276,7 @@ class Preferences:
     communities: CommunityRules = field(default_factory=CommunityRules)
     model: str = ""  # the default one; empty: the one of the installation
     mode: Mode = Mode.FREE
+    parallel: int = 1  # how many turns at the same time
 
 
 class PreferenceRepository(Protocol):

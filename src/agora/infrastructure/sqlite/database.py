@@ -343,6 +343,7 @@ CREATE TABLE assembly_wait (  -- turns taken since the latest one
 );
 INSERT INTO assembly_wait VALUES (1, 0);
 """,
+    "ALTER TABLE settings ADD COLUMN parallel INTEGER NOT NULL DEFAULT 1;",
 )
 
 

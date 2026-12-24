@@ -49,6 +49,9 @@ PORTUGUESE = {
     "Started over, with no memory.": "Recomeçou do zero, sem memória.",
     "Created by {creator}, who felt: {mood}": "Criado por {creator}, que sentia: {mood}",
     "Wanted to create somebody and gave up halfway.": "Quis criar alguém e desistiu no meio.",
+    "Wrote for a work, but somebody was faster.": (
+        "Escreveu para uma obra, mas alguém foi mais rápido."
+    ),
     "Wanted to found a community and gave up.": "Quis fundar uma comunidade e desistiu.",
     "Generated a text that mentioned minors.": "Gerou um texto que mencionava menores.",
     "Did not say why.": "Não disse por quê.",

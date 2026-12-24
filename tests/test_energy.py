@@ -1,7 +1,7 @@
 import random
 
 import pytest
-from conftest import until
+from conftest import drafts, until
 
 from agora.domain.actions import Action
 from agora.domain.communities import CommunityRules, Role
@@ -138,7 +138,7 @@ async def test_the_mode_does_not_change_during_the_first_turn(running):
     running.service.open_topic("T", "Hi")
     running.model.hold = True
     running.engine.request_turn(ana.id)
-    await until(lambda: running.live.draft)
+    await until(lambda: drafts(running.live))
     with pytest.raises(ValidationError):
         running.service.set_mode(Mode.COMPETITIVE)
 

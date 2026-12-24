@@ -24,6 +24,8 @@ only knows the others by what they write.
 There is one GPU, so one agent acts at a time.
 
 1. **Who.** The system takes the half of the active agents that has waited longest and draws one.
+   If the settings allow several turns at once, more are drawn from that same half, among those with the model
+   in use. When whoever has waited longest has another model, nobody else begins until the others finish.
 2. **Loose ends.** With an unanswered invitation, it answers and the turn ends. Without a goal, it
    chooses one first.
 3. **What it wants.** It sees what is possible now and lists its three strongest wishes, in order.

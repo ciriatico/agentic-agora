@@ -1,7 +1,7 @@
 """Rules about who speaks and what each one can do."""
 
 import random
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from agora.domain.actions import Action
@@ -207,7 +207,17 @@ def draw_action(
     return next(a for a in (Action.REPLY, Action.DISCUSS, *actions) if a in allowed)
 
 
-def pick_speaker(agents: Sequence[Agent], rng: random.Random) -> Agent | None:
-    """Draws from the half of the agents that has been waiting the longest."""
+def pick_speaker(
+    agents: Sequence[Agent],
+    rng: random.Random,
+    busy: frozenset[int] = frozenset(),
+    fits: Callable[[Agent], bool] = lambda _: True,
+) -> Agent | None:
+    """Draws from the half of the agents that has been waiting the longest.
+
+    So no more than half act at the same time, and there is always somebody to hear them. If the one
+    who has been waiting the longest does not fit beside the busy ones, everybody waits for it.
+    """
     ready = sorted((a for a in agents if a.active), key=lambda a: a.last_turn_at or 0)
-    return rng.choice(ready[: (len(ready) + 1) // 2]) if ready else None
+    free = [a for a in ready[: (len(ready) + 1) // 2] if a.id not in busy]
+    return rng.choice([a for a in free if fits(a)]) if free and fits(free[0]) else None

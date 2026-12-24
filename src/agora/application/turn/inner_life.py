@@ -40,6 +40,7 @@ class InnerLife:
         names = [a.profile.name for a in desk.storage.agents.list()]
         prompt = prompts.creation_prompt(parent, thought, names)
         profile = prompts.parse_creation(await desk.generator.generate(prompt))
+        names = [a.profile.name for a in desk.storage.agents.list()]
         if profile is None or profile.name.casefold() in (name.casefold() for name in names):
             desk.record(
                 parent,

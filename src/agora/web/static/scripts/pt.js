@@ -417,4 +417,6 @@ export const PORTUGUESE = {
   'Unsaved changes': 'Mudanças não salvas',
   'Saved': 'Salvo',
   'There are unsaved changes in the general settings. Start without them?': 'Há mudanças não salvas nos ajustes gerais. Iniciar sem elas?',
+  'Agents at the same time': 'Agentes ao mesmo tempo',
+  'At most half of those on. It is only faster if Ollama accepts that many requests: see the FAQ': 'No máximo metade dos ligados. Só acelera se o Ollama aceitar tantos pedidos: veja o FAQ',
 }

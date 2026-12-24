@@ -48,6 +48,7 @@ class Purpose:
         if invention is None:
             return
         goal, thought = invention
+        goals = desk.storage.goals.list()
         if goal.name.casefold() in {g.name.casefold() for g in goals}:
             return
         self._follow(

@@ -3,7 +3,7 @@
 import asyncio
 
 import pytest
-from conftest import profile, until
+from conftest import drafts, profile, until
 
 from agora.application.live import Phase
 from agora.application.ports import ModelError
@@ -47,7 +47,7 @@ async def test_engine_respects_the_pause_between_posts(running):
     running.add(), running.add("Bia")
     running.service.set_pause(5)
     running.engine.set_running(True)
-    await until(lambda: running.storage.topics.list() and not running.live.agent_id)
+    await until(lambda: running.storage.topics.list() and not running.live.acts)
     await asyncio.sleep(0.01)
     assert running.storage.topics.list()[0].post_count == 1
     running.now.value += 6
@@ -66,14 +66,14 @@ async def test_stopping_an_agent_discards_its_draft(running, action):
     agent = running.add()
     running.model.hold = True
     running.service.ask_to_speak(agent.id)
-    await until(lambda: running.live.draft)
-    assert running.live.phase is Phase.WRITING
+    await until(lambda: drafts(running.live))
+    assert running.live.acts[0].phase is Phase.WRITING
 
     if action == "delete":
         running.service.delete_agent(agent.id)
     else:
         running.service.set_agent_active(agent.id, False)
-    await until(lambda: running.live.agent_id is None)
+    await until(lambda: not running.live.acts)
     assert not running.storage.topics.list()
     assert running.live.error == ""
     assert running.model.closed == 2  # the generation was closed, not abandoned
@@ -83,9 +83,9 @@ async def test_deleting_the_topic_cancels_the_reply(running):
     topic_id = running.service.open_topic("T", "Hi")
     running.model.hold = True
     running.service.ask_to_speak(running.add().id)
-    await until(lambda: running.live.draft)
+    await until(lambda: drafts(running.live))
     running.service.delete_topic(topic_id)
-    await until(lambda: running.live.agent_id is None)
+    await until(lambda: not running.live.acts)
     assert not running.storage.topics.list()
 
 
@@ -187,7 +187,7 @@ async def test_guard_interrupts_and_records_without_the_text(forum):
     forum.model.answers["text"] = "I speak of a child and keep on writing."
     await forum.act(agent)
     assert len(forum.service.posts(topic_id)) == 1
-    assert "child" not in forum.live.draft
+    assert not any("child" in act.draft for act in forum.live.acts)
     event = forum.service.history(agent.id)[-1]
     assert event.kind is LifeEventKind.BLOCKED
     assert "child" not in event.text
@@ -235,9 +235,9 @@ async def test_canceling_a_study_leaves_no_report(running):
     running.service.open_topic("T", "Hi")
     running.model.hold = True
     running.service.request_study(Subject.FORUM, None, None, "")
-    await until(lambda: running.live.draft)
+    await until(lambda: drafts(running.live))
     running.engine.cancel_studies()
-    await until(lambda: running.live.phase is None)
+    await until(lambda: not running.live.acts)
     assert not running.storage.reports.list()
 
 
@@ -259,10 +259,10 @@ async def test_starting_over_keeps_only_the_original_agents(running):
     forum.model.hold = True
     forum.service.ask_to_speak(changed.id)
     forum.service.ask_to_speak(edited.id)
-    await until(lambda: forum.live.draft)
+    await until(lambda: drafts(forum.live))
 
     forum.service.start_over()
-    await until(lambda: forum.live.agent_id is None)
+    await until(lambda: not forum.live.acts)
     await asyncio.sleep(0.01)
     assert not forum.live.running and not forum.live.queue
     assert not forum.storage.topics.list() and not forum.storage.reports.list()

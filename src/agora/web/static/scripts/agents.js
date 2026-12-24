@@ -6,7 +6,7 @@ import { eventEntry } from './history.js'
 import { t } from './i18n.js'
 import { fillModels } from './models.js'
 import { describeAgent, describeEnergy, expressionOf, isActing } from './status.js'
-import { agentById, goalOf, select, store } from './store.js'
+import { actOf, agentById, goalOf, select, store } from './store.js'
 
 let openedInRoster = null // id of the agent whose buttons show beside the conversations
 
@@ -16,8 +16,8 @@ const speakButton = agent => button(`speak-${agent.id}`, t('Speak'), () => attem
 
 const talkButton = agent => button(`talk-${agent.id}`, t('Talk'), () => select('interview', agent.id))
 
-const thoughtNow = agent => isActing(agent) && store.forum.live.thought
-  && el('p', { class: 'thought' }, store.forum.live.thought)
+const thoughtNow = agent => actOf(agent.id)?.thought
+  && el('p', { class: 'thought' }, actOf(agent.id).thought)
 
 function rosterEntry(agent) {
   const opened = agent.id === openedInRoster
