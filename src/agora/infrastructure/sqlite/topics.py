@@ -44,10 +44,10 @@ class SqliteTopics:
         rows = self._db.execute("SELECT * FROM posts WHERE topic_id = ? ORDER BY id", (topic_id,))
         return [_post(r) for r in rows]
 
-    def add_post(self, topic_id: int, post: Post) -> None:
+    def add_post(self, topic_id: int, post: Post) -> int:
         self.get(topic_id)
         with self._db:
-            self._insert_post(topic_id, post)
+            return self._insert_post(topic_id, post)
 
     def posts_everywhere(self, agent_id: int | None = None) -> Sequence[PostInTopic]:
         rows = self._db.execute(
@@ -76,12 +76,13 @@ class SqliteTopics:
         )
         return [PostInTopic(r["topic_id"], r["title"], _post(r)) for r in rows]
 
-    def _insert_post(self, topic_id: int, post: Post) -> None:
-        self._db.execute(
+    def _insert_post(self, topic_id: int, post: Post) -> int:
+        cursor = self._db.execute(
             "INSERT INTO posts (topic_id, agent_id, author, text, created_at, thought) "
             "VALUES (?, ?, ?, ?, ?, ?)",
             (topic_id, post.agent_id, post.author, post.text, post.created_at, post.thought),
         )
+        return new_id(cursor)
 
 
 def _post(row: sqlite3.Row) -> Post:

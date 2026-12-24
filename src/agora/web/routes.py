@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from agora.application.engine import ForumEngine
-from agora.application.ports import Event, EventKind
+from agora.application.ports import EventKind
 from agora.application.service import ForumService
 from agora.infrastructure.event_bus import EventBus
 from agora.web.schemas import (
@@ -23,6 +23,7 @@ from agora.web.schemas import (
     EnabledIn,
     EngineIn,
     GoalIn,
+    ModelIn,
     PostIn,
     PreferencesIn,
     SaveIn,
@@ -81,26 +82,32 @@ async def events(service: Service, bus: Bus) -> StreamingResponse:
 
 async def _event_stream(service: ForumService, bus: EventBus) -> AsyncIterator[str]:
     with bus.subscribe() as queue:
-        yield _message(service, Event(EventKind.FORUM))
+        shown = service.live.draft  # what the page already has of the text being written
+        yield _message(EventKind.FORUM, snapshot_out(service.snapshot()))
         while True:
             try:
                 event = await asyncio.wait_for(queue.get(), KEEP_ALIVE_SECONDS)
             except TimeoutError:
                 yield ": keep-alive\n\n"
-            else:
-                yield _message(service, event)
+                continue
+            # The state is read now, not when the event was created, so it may already include
+            # pieces of the draft whose events are still in the queue.
+            draft = service.live.draft
+            match event.kind:
+                case EventKind.FORUM:
+                    message = _message(event.kind, snapshot_out(service.snapshot()))
+                case EventKind.LIVE:
+                    message = _message(event.kind, live_out(service.live))
+                case EventKind.DRAFT:
+                    if draft == shown or not draft.startswith(shown):
+                        continue  # already there, or another text, which comes with its LIVE
+                    message = _message(event.kind, draft[len(shown) :])
+            shown = draft
+            yield message
 
 
-def _message(service: ForumService, event: Event) -> str:
-    data: Any
-    match event.kind:
-        case EventKind.FORUM:
-            data = snapshot_out(service.snapshot())
-        case EventKind.LIVE:
-            data = live_out(service.live)
-        case EventKind.DRAFT:
-            data = event.text
-    return f"event: {event.kind}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+def _message(kind: EventKind, data: Any) -> str:
+    return f"event: {kind}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
 @router.put("/engine", status_code=204)
@@ -118,6 +125,8 @@ async def change_preferences(body: PreferencesIn, service: Service) -> None:
         service.set_verbosity(body.verbosity)
     if body.pause_seconds is not None:
         service.set_pause(body.pause_seconds)
+    if body.model is not None:
+        service.set_model(body.model)
     if body.communities is not None:
         service.set_community_rules(body.communities.to_rules())
 
@@ -155,6 +164,16 @@ async def add_agent(body: AgentIn, service: Service) -> CreatedOut:
 @router.put("/agents/{agent_id}", status_code=204)
 async def update_agent(agent_id: int, body: AgentIn, service: Service) -> None:
     service.update_agent(agent_id, body.to_profile())
+
+
+@router.get("/models")
+async def list_models(service: Service) -> list[dict[str, Any]]:
+    return [asdict(m) for m in await service.models()]
+
+
+@router.put("/agents/{agent_id}/model", status_code=204)
+async def set_agent_model(agent_id: int, body: ModelIn, service: Service) -> None:
+    service.set_agent_model(agent_id, body.model)
 
 
 @router.put("/agents/{agent_id}/active", status_code=204)

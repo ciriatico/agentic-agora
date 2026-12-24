@@ -21,9 +21,14 @@ class AgentIn(BaseModel):
     temperature: float = 1.0
     memory: str = Field("", max_length=4000)
     verbosity: Verbosity | None = None
+    model: str = Field("", max_length=300)
 
     def to_profile(self) -> AgentProfile:
         return AgentProfile(**self.model_dump())
+
+
+class ModelIn(BaseModel):
+    model: str = Field(max_length=300)  # empty: the default one
 
 
 class ActiveIn(BaseModel):
@@ -87,6 +92,7 @@ class PreferencesIn(BaseModel):
     verbosity: Verbosity | None = None
     pause_seconds: int | None = Field(None, ge=0, le=600)
     communities: CommunityRulesIn | None = None
+    model: str | None = Field(None, min_length=1, max_length=300)
 
 
 class StudyIn(BaseModel):

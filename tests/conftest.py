@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from agora.application.assembly import assemble
-from agora.application.ports import Chunk, Prompt, ToolError
+from agora.application.ports import Chunk, ModelInfo, Prompt, ToolError
 from agora.domain.entities import AgentProfile, Language
 from agora.domain.tools import ToolInfo, ToolResult
 from agora.infrastructure.event_bus import EventBus
@@ -43,6 +43,9 @@ class FakeModel:
     hold: bool = False
     closed: int = 0
     prompts: list[Prompt] = field(default_factory=list)
+
+    async def installed(self) -> Sequence[ModelInfo]:
+        return [ModelInfo("fake", 1), ModelInfo("other", 2)]
 
     async def stream(self, prompt: Prompt) -> AsyncGenerator[Chunk, None]:
         self.prompts.append(prompt)

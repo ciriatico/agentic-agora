@@ -4,6 +4,7 @@ import { openAgentDialog, openStudyDialog } from './dialogs.js'
 import { $, button, el, face, formatTime, plural, render, toggle } from './dom.js'
 import { eventEntry } from './history.js'
 import { t } from './i18n.js'
+import { fillModels } from './models.js'
 import { describeAgent, expressionOf, isActing } from './status.js'
 import { agentById, goalOf, select, store } from './store.js'
 
@@ -104,11 +105,24 @@ export function profile(agent, events) {
   ]
 }
 
+function modelChoice(agent) {
+  const choice = el('select', {
+    'data-key': 'agent-model', 'aria-label': t('Model that writes for {name}', agent),
+    onchange: ({ target }) => {
+      target.blur()
+      attempt(api.setAgentModel(agent.id, target.value))
+    },
+  })
+  fillModels(choice, agent.model, { inherits: true })
+  return choice
+}
+
 /** What only the user sees about the agent. */
 export function agentBackstage(agent, events) {
   const others = (events ?? []).filter(event => !event.persona).reverse()
   return [
     thoughtNow(agent),
+    section(t('Model'), modelChoice(agent)),
     section(t('Goal'), goalLine(agent)),
     section(t('What it remembers'), el('p', { class: agent.memory ? 'backstage' : 'muted' }, agent.memory || t('Nothing yet.'))),
     section(t('Communities'), communityLine(agent)),

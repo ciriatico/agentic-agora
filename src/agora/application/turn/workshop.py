@@ -75,20 +75,25 @@ class Workshop:
     async def _advance(self, agent: Agent, project: Project) -> None:
         desk = self._desk
         desk.live.enter(Phase.WORKING, project.text)
-        prompt = prompts.progress_prompt(agent, project, self.fresh_research(agent))
+        research = self.fresh_research(agent)
+        prompt = prompts.progress_prompt(agent, project, research)
         note = prompts.parse_progress(await desk.generator.generate(prompt))
         if note:
             desk.storage.workshop.add_note(project.id, note)
+            desk.credit(research, project_id=project.id)
 
     async def _publish(self, agent: Agent, project: Project) -> None:
         desk, name = self._desk, agent.profile.name
         workshop = desk.storage.workshop
         continued = workshop.artifact(project.artifact_id) if project.artifact_id else None
         desk.live.start_writing(Place.ARTIFACT, project.text, project.artifact_id)
-        prompt = prompts.artifact_prompt(agent, project, continued, self.fresh_research(agent))
+        research = self.fresh_research(agent)
+        prompt = prompts.artifact_prompt(agent, project, continued, research)
         raw = await desk.generator.generate(prompt, show_field="text")
         writing = prompts.parse_artifact(raw, name)
         now = desk.clock()
+        desk.credit(research, project_id=project.id)
+        lookups = desk.storage.tool_log.of_project(project.id)  # the project ends below
         if continued and continued.id:
             title, kind = f"{continued.title}: {writing.title}"[:120], desk.say("chapter")
             workshop.add_chapter(continued.id, f"{writing.title}\n\n{writing.text}")
@@ -98,6 +103,9 @@ class Workshop:
             workshop.publish(Artifact(title, kind, writing.text, name, agent.id, project.text, now))
         # It also becomes a topic, for the others to read and discuss.
         post = Post(name, writing.text, now, agent.id, writing.thought)
-        desk.storage.topics.add(title, post, TopicKind.ARTIFACT)
+        topic_id = desk.storage.topics.add(title, post, TopicKind.ARTIFACT)
+        post_id = desk.storage.topics.posts(topic_id)[0].id
+        for use_id in lookups:
+            desk.storage.tool_log.link(use_id, post_id=post_id)
         desk.record(agent, LifeEventKind.ARTIFACT, f"“{title}” ({kind}). {project.text}")
         desk.live.saved()

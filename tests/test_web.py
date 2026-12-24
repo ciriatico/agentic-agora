@@ -1,10 +1,15 @@
+import json
 import re
 
 import pytest
 from conftest import FakeModel
 from fastapi.testclient import TestClient
 
+from agora.application.live import Place
+from agora.application.ports import Event, EventKind
+from agora.infrastructure.event_bus import EventBus
 from agora.infrastructure.settings import Settings
+from agora.web import routes
 from agora.web.app import create_app
 
 AGENT = {"name": "Ana", "age": 30, "persona": "Curious."}
@@ -157,3 +162,45 @@ def test_interviews_communities_and_search(client):
         ).status_code
         == 422
     )
+
+
+def test_choosing_models(client):
+    assert [m["name"] for m in client.get("/api/models").json()] == ["fake", "other"]
+    assert client.put("/api/agents/1/model", json={"model": "other"}).status_code == 204
+    assert client.put("/api/agents/99/model", json={"model": "other"}).status_code == 404
+    assert client.patch("/api/preferences", json={"model": "other"}).status_code == 204
+    assert client.patch("/api/preferences", json={"model": ""}).status_code == 422
+
+
+async def test_the_page_never_shows_a_piece_of_the_draft_twice(forum, monkeypatch):
+    monkeypatch.setattr(routes, "KEEP_ALIVE_SECONDS", 0.01)
+    board, bus = forum.desk.live, EventBus()
+    monkeypatch.setattr(board, "_publisher", bus)
+    stream = routes._event_stream(forum.service, bus)
+    seen = [""]
+
+    async def read() -> str:
+        """Puts the draft together as the page does, until there is nothing new."""
+        while not (message := await anext(stream)).startswith(":"):
+            kind, data = (line.split(": ", 1)[1] for line in message.strip().split("\n"))
+            content = json.loads(data)
+            if kind == "draft":
+                seen.append(seen[-1] + content)
+            else:
+                seen.append((content["live"] if kind == "forum" else content)["draft"])
+        return seen[-1]
+
+    await read()
+    board.start_writing(Place.TOPIC, "T", 1)
+    # The end of the thought and the start of the text arrive at once.
+    board.show_draft("Ves", "They still explain.")
+    assert await read() == "Ves"
+    board.show_draft("Vespera", "They still explain.")
+    bus.publish(Event(EventKind.FORUM))  # somebody posts meanwhile
+    board.show_draft("Vespera is", "They still explain.")
+    assert await read() == "Vespera is"
+    assert all("Vespera is".startswith(text) for text in seen)
+    board.start_writing(Place.TOPIC, "T", 1)
+    board.show_draft("Vesper", "Another.")
+    assert await read() == "Vesper"
+    await stream.aclose()

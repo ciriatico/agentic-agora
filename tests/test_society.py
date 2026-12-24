@@ -436,3 +436,45 @@ async def test_members_write_a_work_together(forum):
 def allowed_to(forum, agent):
     situation = forum.engine._take_turn._situation(forum.storage.agents.get(agent.id), None)
     return allowed_actions(situation, forum.desk.rules)
+
+
+async def test_lookups_lead_to_what_was_written_with_them(forum):
+    ana, bia = forum.add(), forum.add("Bia")
+    topic = forum.service.open_topic("T", "Hi")
+    club = club_of(forum, ana, bia)
+
+    def places():
+        return [[(u.kind, u.id, u.item_id) for u in use.used_in] for use in uses()]
+
+    def uses():
+        return forum.service.tool_uses("web")
+
+    async def research_and(agent, action, **answers):
+        forum.model.wants(action, tool="web", query="q", **answers)
+        await Workshop(forum.desk).research(forum.storage.agents.get(agent.id), None)
+        await forum.act(agent)
+
+    await research_and(ana, "reply", text="I read it.")
+    assert places() == [[("topic", topic, forum.service.posts(topic)[-1].id)]]
+
+    await research_and(bia, "chat")
+    [message] = [m for m in forum.service.messages(club) if m.author == "Bia"]
+    assert places()[0] == [("community", club, message.id)]
+
+    forum.storage.workshop.start(ana.id, "A guide", None)
+    await research_and(ana, "write", progress="Notes.", title="Guide", kind="guide")
+    assert [(u.kind, u.title) for u in uses()[0].used_in] == [("project", "A guide")]
+    forum.model.wants("write")
+    await forum.act(ana)
+    await forum.act(ana)
+    guide = forum.storage.topics.list()[0]
+    assert (guide.title, places()[0]) == (
+        "Guide",
+        [("topic", guide.id, forum.service.posts(guide.id)[0].id)],
+    )
+    forum.service.delete_topic(guide.id)
+    assert places()[0] == []
+
+    forum.tool.fails = True
+    await research_and(bia, "reply")
+    assert places()[0] == []  # nothing was found, so nothing was used

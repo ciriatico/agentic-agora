@@ -985,6 +985,32 @@ summary {
   cursor: pointer;
 }
 
+/* On the dark side, where the light fields would shout. */
+.back select {
+  background: transparent;
+  border-color: currentcolor;
+}
+
+.back option {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+button.link {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin-right: var(--space-3);
+  text-align: left;
+  text-decoration: underline;
+  color: var(--action);
+}
+
+.post.found .bubble {
+  outline: 2px solid var(--action);
+}
+
 .result {
   margin: 8px 0;
   overflow-wrap: anywhere;

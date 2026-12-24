@@ -1,6 +1,7 @@
 import { api, attempt } from './api.js'
 import { $, el, face, render } from './dom.js'
 import { t } from './i18n.js'
+import { fillModels } from './models.js'
 import { agentById, beingWritten, DRAFT, isDraftSelected, select, store } from './store.js'
 
 const WRITING = {
@@ -67,6 +68,7 @@ function showValue(selector, value) {
 
 export function renderStatus() {
   const { live, model } = store.forum
+  if (document.activeElement !== $('#model')) fillModels($('#model'), model)
   const who = live.study_title ? t('Anthropologist') : agentById(live.agent_id)?.name
   if (live.phase && who) {
     const writing = beingWritten()
@@ -94,8 +96,8 @@ export function renderStatus() {
   const problem = store.connected ? live.error : t("No connection to the forum's server. Reconnecting.")
   $('#alert').textContent = problem
   $('#alert').hidden = !problem
-  const speed = live.tokens_per_second ? ` · ${Math.round(live.tokens_per_second)} tokens/s` : ''
-  $('#model').textContent = model.split('/').pop() + speed
+  $('#speed').textContent = live.tokens_per_second
+    ? t('Latest text: {speed} tokens/s', { speed: Math.round(live.tokens_per_second) }) : ''
 }
 
 const ruleFields = () => document.querySelectorAll('#community-rules [name]')
@@ -118,6 +120,10 @@ export function setupStatus() {
   $('#toggle').addEventListener('click', () => store.forum && attempt(api.setRunning(!store.forum.live.running)))
   $('#verbosity').addEventListener('change', event => attempt(api.setPreferences({ verbosity: event.target.value })))
   $('#language').addEventListener('change', event => attempt(api.setPreferences({ language: event.target.value })))
+  $('#model').addEventListener('change', event => {
+    event.target.blur()
+    attempt(api.setPreferences({ model: event.target.value }))
+  })
   $('#pause').addEventListener('change', event => {
     const seconds = Math.min(600, Math.max(0, Math.round(Number(event.target.value) || 0)))
     event.target.value = seconds

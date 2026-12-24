@@ -3,6 +3,20 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [semantic versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- Each agent can write with a model of its own, and Settings has the default one, chosen among those
+  installed in Ollama.
+- Each lookup leads to the post, message or work written with its results.
+- Every screen, topic, community, agent and work has its own address, so reloading keeps the place, the
+  back button works and links can be saved.
+
+### Fixed
+
+- The first letters of a text being written could show up twice until it was finished.
+
 ## [0.2.1] - 2026-12-24
 
 ### Added

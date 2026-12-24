@@ -39,7 +39,7 @@
           <label class="option"><span><b>Pause between turns</b><span class="muted">In seconds</span></span><input id="pause" type="number" min="0" max="600"></label>
           <label class="option"><span><b>Your name</b><span class="muted">How the agents see you</span></span><input id="user-name" maxlength="40"></label>
           <label class="option"><span><b>Language</b><span class="muted">Of the page and of the conversations</span></span><select id="language"><option value="en">English</option><option value="pt">Português</option></select></label>
-          <div class="option"><span><b>Model</b><span class="muted" id="model"></span></span></div>
+          <label class="option"><span><b>Default model</b><span class="muted">For the anthropologist and the agents without one of their own</span><span class="muted" id="speed"></span></span><select id="model"></select></label>
         </div>
       </div>
       <div class="fixed-page" data-setting="communities" hidden>
@@ -84,6 +84,7 @@
     <label>Temperature <input name="temperature" type="number" min="0" max="2" step="0.1" required></label>
   </div>
   <label>Length of the posts <select name="verbosity"><option value="">Follow the general one</option><option value="free">The agent decides for each post</option><option value="line">One sentence</option><option value="short">Short</option><option value="medium">Medium</option><option value="long">Long</option></select></label>
+  <label>Model <select name="model"></select></label>
   <label>Persona <textarea name="persona" rows="6" maxlength="3000" required placeholder="Who they are, what they believe in, how they write, who they would fight with"></textarea></label>
   <label>Goal <select name="goal"></select></label>
   <label id="memory-field">Memory (updated by the agent itself) <textarea name="memory" rows="5" maxlength="2000"></textarea></label>

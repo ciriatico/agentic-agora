@@ -12,6 +12,8 @@ from agora.application.ports import (
     Event,
     EventKind,
     EventPublisher,
+    LanguageModel,
+    ModelInfo,
     Preferences,
     SavePoint,
     SavePoints,
@@ -74,7 +76,7 @@ class ForumService:
         engine: ForumEngine,
         save_points: SavePoints,
         publisher: EventPublisher,
-        model_name: str,
+        model: LanguageModel,
     ) -> None:
         self._storage = desk.storage
         self._desk = desk
@@ -84,7 +86,7 @@ class ForumService:
         self._engine = engine
         self._save_points = save_points
         self._publisher = publisher
-        self._model_name = model_name
+        self._model = model
 
     def explain(self, error: ForumError) -> str:
         return explain(self._storage.preferences.get().language, error)
@@ -95,7 +97,7 @@ class ForumService:
 
     def snapshot(self) -> Snapshot:
         storage = self._storage
-        agents = storage.agents.list()
+        agents, preferences = storage.agents.list(), storage.preferences.get()
         return Snapshot(
             live=self.live,
             agents=agents,
@@ -109,8 +111,8 @@ class ForumService:
             tools=self._desk.toolbox.all,
             tool_uses=storage.tool_log.counts(),
             reports=storage.reports.list(),
-            preferences=storage.preferences.get(),
-            model=self._model_name,
+            preferences=preferences,
+            model=preferences.model or self._model.name,
         )
 
     # Agents
@@ -140,6 +142,11 @@ class ForumService:
         self._storage.agents.set_active(agent_id, active)
         if not active:
             self._engine.interrupt_agent(agent_id)
+        self._forum_changed()
+
+    def set_agent_model(self, agent_id: int, model: str) -> None:
+        """An empty name goes back to the default one. Counts from its next text on."""
+        self._storage.agents.set_model(agent_id, model)
         self._forum_changed()
 
     def delete_agent(self, agent_id: int) -> None:
@@ -311,6 +318,13 @@ class ForumService:
     def set_language(self, language: Language) -> None:
         """What is already written stays as it is; the agents switch from the next turn on."""
         self._change_preferences(language=language)
+
+    def set_model(self, model: str) -> None:
+        """For the anthropologist and for the agents without a model of their own."""
+        self._change_preferences(model=model)
+
+    async def models(self) -> Sequence[ModelInfo]:
+        return await self._model.installed()
 
     def set_pause(self, seconds: int) -> None:
         self._change_preferences(pause_seconds=seconds)

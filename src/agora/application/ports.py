@@ -41,6 +41,7 @@ class Prompt:
     temperature: float
     max_tokens: int
     json_schema: dict[str, Any] | None = None
+    model: str = ""  # empty: the default one
 
 
 @dataclass(frozen=True)
@@ -49,9 +50,21 @@ class Chunk:
     tokens_per_second: float | None = None  # only in the last chunk
 
 
+@dataclass(frozen=True)
+class ModelInfo:
+    name: str
+    size: int  # in bytes
+
+
 class LanguageModel(Protocol):
     @property
-    def name(self) -> str: ...
+    def name(self) -> str:
+        """The model that answers prompts that do not name one."""
+        ...
+
+    async def installed(self) -> Sequence[ModelInfo]:
+        """The models that can write. Raises ModelError if they cannot be listed."""
+        ...
 
     def stream(self, prompt: Prompt) -> AsyncGenerator[Chunk, None]: ...
 
@@ -76,6 +89,7 @@ class AgentRepository(Protocol):
     ) -> int: ...
     def update(self, agent_id: int, profile: AgentProfile) -> None: ...
     def set_active(self, agent_id: int, active: bool) -> None: ...
+    def set_model(self, agent_id: int, model: str) -> None: ...
     def set_memory(self, agent_id: int, memory: str) -> None: ...
     def record_turn(self, agent_id: int, at: float) -> None: ...
     def delete(self, agent_id: int) -> None: ...
@@ -89,7 +103,7 @@ class TopicRepository(Protocol):
     def add(self, title: str, first_post: Post, kind: TopicKind) -> int: ...
     def delete(self, topic_id: int) -> None: ...
     def posts(self, topic_id: int) -> Sequence[Post]: ...
-    def add_post(self, topic_id: int, post: Post) -> None: ...
+    def add_post(self, topic_id: int, post: Post) -> int: ...
 
     def posts_everywhere(self, agent_id: int | None = None) -> Sequence[PostInTopic]:
         """In chronological order; only those of one agent, if given."""
@@ -109,7 +123,7 @@ class CommunityRepository(Protocol):
     def set_role(self, community_id: int, agent_id: int, role: Role) -> None: ...
     def remove_member(self, community_id: int, agent_id: int) -> None: ...
     def messages(self, community_id: int) -> Sequence[Message]: ...
-    def add_message(self, community_id: int, message: Message) -> None: ...
+    def add_message(self, community_id: int, message: Message) -> int: ...
     def start_work(
         self, community_id: int, title: str, kind: str, project: str, parts: int
     ) -> int: ...
@@ -168,6 +182,21 @@ class ToolLog(Protocol):
     def list(self, tool: str) -> Sequence[ToolUse]: ...
     def last(self, agent_id: int) -> ToolUse | None: ...
     def add(self, use: ToolUse) -> None: ...
+    def link(
+        self,
+        use_id: int,
+        *,
+        post_id: int | None = None,
+        message_id: int | None = None,
+        project_id: int | None = None,
+    ) -> None:
+        """Records where the results were used."""
+        ...
+
+    def of_project(self, project_id: int) -> Sequence[int]:
+        """The uses that went into the notes of a work."""
+        ...
+
     def counts(self) -> dict[str, int]: ...
 
 
@@ -186,6 +215,7 @@ class Preferences:
     language: Language = Language.ENGLISH
     disabled_tools: frozenset[str] = field(default_factory=frozenset)
     communities: CommunityRules = field(default_factory=CommunityRules)
+    model: str = ""  # the default one; empty: the one of the installation
 
 
 class PreferenceRepository(Protocol):
@@ -240,13 +270,12 @@ class SavePoints(Protocol):
 class EventKind(StrEnum):
     FORUM = "forum"  # something stored has changed
     LIVE = "live"  # what is happening now has changed
-    DRAFT = "draft"  # one more piece of the text being written
+    DRAFT = "draft"  # the text being written has grown
 
 
 @dataclass(frozen=True)
 class Event:
     kind: EventKind
-    text: str = ""
 
 
 class EventPublisher(Protocol):

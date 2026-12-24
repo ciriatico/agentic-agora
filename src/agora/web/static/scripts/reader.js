@@ -29,11 +29,11 @@ const top = (front, title = t('Backstage')) => row(
   store.backstage ? front : [...[front].flat(), el('p', {}, backstageSwitch())],
   [el('div', { class: 'heading' }, el('h2', {}, title), backstageSwitch()), el('p', { class: 'muted' }, t('Only you see this side.'))])
 
-function postRow({ author, agent_id: agentId, text, thought, work_title: title, work_part: part }, when, { expression, level, linked, live, key }) {
+function postRow({ id, author, agent_id: agentId, text, thought, work_title: title, work_part: part }, when, { expression, level, linked, live, key }) {
   const agent = agentById(agentId)
   const name = agent ? button(key, author, () => select('agent', agentId), { class: 'name' }) : el('b', {}, author)
   return row(
-    el('article', { class: ['post step', `level-${level}`, linked && 'linked', live && 'live'].filter(Boolean).join(' ') },
+    el('article', { class: ['post step', `level-${level}`, linked && 'linked', live && 'live', id && id === store.selected.part && 'found'].filter(Boolean).join(' '), 'data-part': id },
       el('div', { class: 'bubble' }, avatar(author, agentId, expression),
         el('div', {}, el('header', {}, name, el('span', { class: 'muted' }, when),
           title && el('span', { class: 'badge' }, t('“{title}”, part {part}', { title, part }))),
@@ -222,12 +222,19 @@ const toolOption = tool => el('div', { class: 'option' },
     el('span', { class: 'muted' }, `${tool.enabled ? plural(tool.uses, 'use') : t('Off')} · ${tool.online ? t('internet') : t('local')}`)),
   button(`uses-${tool.name}`, t('See uses'), () => select('tool', tool.name)), toolToggle(tool))
 
+/** Leads to what the agent wrote with the results in sight. */
+const usedIn = ({ kind, id, title, item_id: part }) => (kind === 'project'
+  ? el('span', { class: 'muted' }, t('notes of a work in progress ({title})', { title }))
+  : button(`used-${kind}-${part}`, t(kind === 'topic' ? 'post in “{title}”' : 'message in “{title}”', { title }),
+    () => select(kind, id, part), { class: 'link' }))
+
 /** A lookup made by an agent, with its results folded. */
 const useCard = use => el('article', { class: 'record' },
   el('header', {}, avatar(use.agent_name, use.agent_id, 'thinking'), el('b', {}, use.agent_name),
     el('span', { class: 'muted' }, formatTime(use.created_at))),
   use.reason && el('div', { class: 'thought' }, use.reason),
   el('p', { class: 'query' }, use.query),
+  use.used_in.length > 0 && el('p', { class: 'used-in' }, t('Used in:'), ' ', ...use.used_in.map(usedIn)),
   use.error
     ? el('p', { class: 'form-error' }, use.error)
     : el('details', {}, el('summary', { class: 'muted' }, plural(use.results.length, 'result')),
@@ -244,6 +251,14 @@ function emptyMessage() {
     : t('Press Start for the agents to begin, or open the first topic yourself.')
 }
 
+let arrived = null // the selection whose part has already been scrolled to
+
+function goToPart(selected) {
+  if (!selected.part || !store.content || arrived === selected) return
+  arrived = selected
+  $(`#reader [data-part="${selected.part}"]`)?.scrollIntoView({ block: 'center' })
+}
+
 /** What the agents say or are has a side that only the user sees. */
 const SPLIT = new Set(['topic', 'community', 'agent', 'interview'])
 
@@ -257,8 +272,12 @@ function showFixedPage(change) {
   return fixed
 }
 
+/** An open list of options would close if it were redrawn. */
+const isChoosing = () => document.activeElement?.matches('#reader select')
+
 export function renderReader(change) {
   const { selected } = store
+  if (change !== 'selection' && isChoosing()) return
   const split = SPLIT.has(selected?.kind)
   document.body.dataset.backstage = split && store.backstage ? 'on' : 'off'
   const talking = selectedItem('interview')
@@ -272,7 +291,8 @@ export function renderReader(change) {
     render($('#reader'), ...(split ? parts : [el('div', { class: 'front' }, ...parts)]))
   }
   if (KINDS[selected.kind].grows) {
-    keepAtBottom(change === 'selection', show)
+    keepAtBottom(change === 'selection' && !selected.part, show)
+    goToPart(selected)
   } else {
     const open = [...document.querySelectorAll('#reader details')].map(details => details.open)
     show()
