@@ -36,22 +36,6 @@ PORTUGUESE = {
     "a personal story": "um relato",
     "a new topic": "um tópico novo",
     "part {number} of {total}": "parte {number} de {total}",
-    # The game of languages
-    "the poet": "o poeta",
-    "the judge": "o juiz",
-    "the widow": "a viúva",
-    "the stranger": "o forasteiro",
-    "waits": "espera",
-    "hides": "se esconde",
-    "sings": "canta",
-    "steals": "rouba",
-    "at the bridge": "na ponte",
-    "in the cellar": "no porão",
-    "in the garden": "no jardim",
-    "at the market": "na feira",
-    "sending a coded message in “{community}”": ("mandando uma mensagem cifrada em “{community}”"),
-    "reading “{message}”": "lendo “{message}”",
-    "trying to decipher “{message}”": "tentando decifrar “{message}”",
     # Studies
     "The forum": "O fórum",
     "Topic “{title}”": "Tópico “{title}”",
@@ -140,13 +124,6 @@ PORTUGUESE = {
     # Save points
     "Before going back to “{name}”": "Antes de voltar para “{name}”",
     # Errors
-    "Choose two different communities.": "Escolha duas comunidades diferentes.",
-    "Each community needs two active members who are not in the other one.": (
-        "Cada comunidade precisa de dois membros ligados que não estejam na outra."
-    ),
-    "The model did not write a coded message.": (
-        "O modelo não chegou a escrever a mensagem cifrada."
-    ),
     "Fill in {label}.": "Preencha {label}.",
     "Use at most {max} characters for {label}.": "Use no máximo {max} caracteres para {label}.",
     "The age must be between {min} and {max}.": "A idade precisa ficar entre {min} e {max} anos.",

@@ -28,7 +28,6 @@ COST: Mapping[Action, int] = {
 REST = 1  # for staying quiet
 ATTENTION = 1  # for being answered
 SUPPORT = 1  # goes from whoever supports to whoever is supported
-CODE = 1  # for a coded message that arrived, or for reading that of a rival
 
 
 def affordable(actions: Iterable[Action], energy: int) -> frozenset[Action]:

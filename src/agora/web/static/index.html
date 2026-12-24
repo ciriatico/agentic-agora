@@ -14,8 +14,9 @@
   <nav id="screens"></nav>
   <div id="now" role="status"></div>
   <div id="controls">
+    <!-- Icons "zap" and "tool" of Feather (feathericons.com), MIT license. -->
+    <button type="button" id="open-mode"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span></span></button>
     <button type="button" id="open-faq">FAQ</button>
-    <!-- Icon "tool" of Feather (feathericons.com), MIT license. -->
     <button type="button" id="open-settings" data-key="screen-settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></button>
     <button type="button" id="toggle" class="primary"></button>
   </div>
@@ -115,16 +116,6 @@
   <fieldset><legend>Who takes part</legend><div class="roles"></div></fieldset>
   <p class="form-error" role="alert"></p>
   <div class="actions end"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Create</button></div>
-</form></dialog>
-
-<dialog id="rivalry-dialog"><form>
-  <h3>Set up the game</h3>
-  <p class="muted">A member tells another which of eight scenes is the right one, in very few letters. A rival reads the message too. Each community needs two active members who are not in the other.</p>
-  <label>One community <select name="one"></select></label>
-  <label>Its rival <select name="other"></select></label>
-  <label>When <select name="pace"><option value="alongside">One message every two turns of the forum</option><option value="only">Only the game, without the forum</option></select></label>
-  <p class="form-error" role="alert"></p>
-  <div class="actions end"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Play</button></div>
 </form></dialog>
 
 <dialog id="study-dialog"><form>

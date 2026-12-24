@@ -269,6 +269,13 @@ CREATE TABLE code_words (
     UNIQUE (community_id, word)
 );
 """,
+    # The game of languages is gone.
+    """
+DROP TABLE code_words;
+DROP TABLE code_rounds;
+DROP TABLE rivals;
+ALTER TABLE settings DROP COLUMN language_pace;
+""",
 )
 
 

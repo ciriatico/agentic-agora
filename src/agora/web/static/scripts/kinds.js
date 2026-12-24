@@ -4,7 +4,6 @@ import { api } from './api.js'
 export const SCREENS = {
   square: { label: 'Square', lists: ['topic'] },
   communities: { label: 'Communities', lists: ['community'] },
-  languages: { label: 'Languages', lists: ['language'] },
   library: { label: 'Library', lists: ['artifact'] },
   agents: { label: 'Agents', lists: ['agent', 'goal'] },
   anthropologist: { label: 'Anthropologist', lists: ['report'] },
@@ -32,7 +31,6 @@ const usesOf = (tool, { live }) => `${tool.uses} ${live.agent_id}`
 export const KINDS = {
   topic: { screen: 'square', items: forum => forum.topics, key: 'id', load: api.posts, size: topic => topic.post_count, grows: true },
   community: { screen: 'communities', items: forum => forum.communities, key: 'id', load: api.messages, size: community => community.message_count, grows: true },
-  language: { screen: 'languages', items: forum => forum.languages, key: 'id', load: api.language, size: language => language.rounds },
   artifact: { screen: 'library', items: forum => forum.artifacts, key: 'id', load: api.artifact, size: artifact => artifact.chapters },
   agent: { screen: 'agents', items: forum => forum.agents, key: 'id', load: api.history, size: lifeOf },
   interview: { screen: 'agents', items: forum => forum.agents, key: 'id', load: api.interview, size: agent => agent.interview_count, grows: true },

@@ -95,25 +95,9 @@ def test_preferences(client):
     assert client.patch("/api/preferences", json={"pause_seconds": -1}).status_code == 422
 
 
-def test_modes_and_languages(client):
-    client.patch("/api/preferences", json={"mode": "competitive"})
-    people = {
-        "One": {"1": "admin", "2": "member"},
-        "Two": {"3": "admin", "4": "member"},
-    }
-    ids = [
-        client.post("/api/communities", json={"name": n, "purpose": "Plot.", "members": m}).json()[
-            "id"
-        ]
-        for n, m in people.items()
-    ]
-    same = {"pace": "only", "communities": [ids[0], ids[0]]}
-    assert client.put("/api/rivalry", json=same).status_code == 422
-    rivalry = {"pace": "only", "communities": ids}
-    assert client.put("/api/rivalry", json=rivalry).status_code == 204
-    language = client.get(f"/api/languages/{ids[0]}").json()
-    assert (language["words"], language["rounds"], language["chance"]) == ([], [], 0.125)
-    assert client.get("/api/languages/99").status_code == 404
+def test_the_mode_only_takes_known_values(client):
+    assert client.patch("/api/preferences", json={"mode": "competitive"}).status_code == 204
+    assert client.patch("/api/preferences", json={"mode": "other"}).status_code == 422
 
 
 def test_goals_communities_and_library(client):

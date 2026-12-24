@@ -26,11 +26,9 @@ from agora.web.schemas import (
     ModelIn,
     PostIn,
     PreferencesIn,
-    RivalryIn,
     SaveIn,
     StudyIn,
     TopicIn,
-    language_out,
     live_out,
     snapshot_out,
 )
@@ -263,16 +261,6 @@ async def list_messages(community_id: int, service: Service) -> list[dict[str, A
 @router.delete("/communities/{community_id}", status_code=204)
 async def delete_community(community_id: int, service: Service) -> None:
     service.delete_community(community_id)
-
-
-@router.put("/rivalry", status_code=204)
-async def set_rivalry(body: RivalryIn, service: Service) -> None:
-    service.set_rivalry(body.pace, body.communities)
-
-
-@router.get("/languages/{community_id}")
-async def get_language(community_id: int, service: Service) -> dict[str, Any]:
-    return language_out(service.language(community_id))
 
 
 @router.get("/artifacts/{artifact_id}")

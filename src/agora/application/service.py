@@ -22,7 +22,6 @@ from agora.application.ports import (
 )
 from agora.application.study_forum import StudyForum, Subject
 from agora.application.translation import explain
-from agora.application.turn.code_game import CodeGame, can_play, teams
 from agora.application.turn.desk import Desk
 from agora.application.turn.energy import Energy
 from agora.application.turn.society import Society
@@ -47,28 +46,10 @@ from agora.domain.entities import (
     topic_title,
 )
 from agora.domain.goals import Goal
-from agora.domain.languages import Generation, Pace, Round, Word, WordLife, generations, tokens
 from agora.domain.policies import highest_boredom
 from agora.domain.safety import ensure_adults_only
 from agora.domain.tools import ToolInfo, ToolUse
 from agora.domain.workshop import Artifact
-
-
-@dataclass(frozen=True)
-class RoundView:
-    """A round with its scenes in words."""
-
-    round: Round
-    scene: str
-    guess: str
-    stolen_guess: str
-
-
-@dataclass(frozen=True)
-class LanguageView:
-    words: Sequence[WordLife]
-    generations: Sequence[Generation]
-    rounds: Sequence[RoundView]
 
 
 @dataclass(frozen=True)
@@ -84,8 +65,6 @@ class Snapshot:
     artifacts: Sequence[Artifact]
     tools: Sequence[ToolInfo]
     tool_uses: dict[str, int]
-    rivals: frozenset[int]
-    code_rounds: dict[int, int]  # per community
     reports: Sequence[Report]
     preferences: Preferences
     model: str
@@ -96,7 +75,6 @@ class ForumService:
         self,
         desk: Desk,
         society: Society,
-        game: CodeGame,
         study_forum: StudyForum,
         interview: Interview,
         engine: ForumEngine,
@@ -107,7 +85,6 @@ class ForumService:
         self._storage = desk.storage
         self._desk = desk
         self._society = society
-        self._game = game
         self._energy = Energy(desk)
         self._study_forum = study_forum
         self._interview = interview
@@ -138,8 +115,6 @@ class ForumService:
             artifacts=storage.workshop.artifacts(),
             tools=self._desk.toolbox.all,
             tool_uses=storage.tool_log.counts(),
-            rivals=storage.languages.rivals(),
-            code_rounds=storage.languages.counts(),
             reports=storage.reports.list(),
             preferences=preferences,
             model=preferences.model or self._model.name,
@@ -275,55 +250,6 @@ class ForumService:
     def delete_artifact(self, artifact_id: int) -> None:
         self._storage.workshop.delete_artifact(artifact_id)
         self._forum_changed()
-
-    # Languages
-
-    def set_rivalry(self, pace: Pace, community_ids: Sequence[int]) -> None:
-        """Without a pace the game stops, but the languages stay."""
-        if pace is not Pace.OFF:
-            if len(set(community_ids)) != 2:
-                raise ValidationError("Choose two different communities.")
-            chosen = [self._storage.communities.get(id) for id in community_ids]
-            if not can_play(teams(chosen, self._storage.agents.list())):
-                raise ValidationError(
-                    "Each community needs two active members who are not in the other one."
-                )
-            self._storage.languages.set_rivals(community_ids)
-        self._change_preferences(language_pace=pace)
-
-    def language(self, community_id: int) -> LanguageView:
-        self._storage.communities.get(community_id)
-        rounds = self._storage.languages.rounds(community_id)
-        words = self._storage.languages.words(community_id)
-        describe = self._game.describe
-        return LanguageView(
-            [self._life(word, rounds, community_id) for word in words],
-            generations(rounds, words),
-            [
-                RoundView(
-                    r,
-                    describe(r.scene),
-                    describe(r.guess) if r.guess else "",
-                    describe(r.stolen_guess) if r.stolen_guess else "",
-                )
-                for r in rounds
-            ],
-        )
-
-    def _life(self, word: Word, rounds: Sequence[Round], community_id: int) -> WordLife:
-        texts = [
-            (item.post.created_at, item.post.text)
-            for item in self._storage.topics.posts_everywhere()
-        ] + [(m.created_at, m.text) for m in self._storage.communities.messages(community_id)]
-        written = [at for at, text in texts if word.word in tokens(text)]
-        senders = [r.sender_id for r in rounds if word.word in tokens(r.message)]
-        return WordLife(
-            word,
-            uses=len(senders),
-            users=len(set(senders)),
-            outside=sum(at >= word.created_at for at in written),
-            invented=not any(at < word.created_at for at in written),
-        )
 
     # Goals
 

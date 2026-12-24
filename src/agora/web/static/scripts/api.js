@@ -48,8 +48,6 @@ export const api = {
   searchTopics: query => request('GET', `/topics?search=${encodeURIComponent(query)}`),
   messages: communityId => request('GET', `/communities/${communityId}/messages`),
   deleteCommunity: id => request('DELETE', `/communities/${id}`),
-  language: communityId => request('GET', `/languages/${communityId}`),
-  setRivalry: rivalry => request('PUT', '/rivalry', rivalry),
   artifact: id => request('GET', `/artifacts/${id}`),
   deleteArtifact: id => request('DELETE', `/artifacts/${id}`),
   toolUses: name => request('GET', `/tools/${name}/uses`),

@@ -201,7 +201,6 @@ def message_prompt(
     *,
     standing: str = "",
     supportable: Sequence[str] = (),
-    words: str = "",
 ) -> Prompt:
     members = ", ".join(m.name for m in community.members)
     user = f"""\
@@ -211,8 +210,8 @@ def message_prompt(
 Purpose: {community.purpose}
 Members: {members}. Only they can read this chat.
 
-{words}Write in the chat. Here you can say what you would not say in public: plans, secrets, \
-gossip, alliances, desires. Address somebody by name if you like."""
+Write in the chat. Here you can say what you would not say in public: plans, secrets, gossip, \
+alliances, desires. Address somebody by name if you like."""
     return writing_prompt(agent, user, LENGTHS[verbosity], supportable=supportable)
 
 

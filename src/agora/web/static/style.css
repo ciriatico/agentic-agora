@@ -35,7 +35,10 @@
   --on-action: light-dark(#e4f5e9,#0a1411);
   --connector: light-dark(#17805f,#b9f227);
   --pine: #123b2f;
+  --pine-line: #2f5a4b;
+  --pine-ring: #7fa693;
   --lime: #b9f227;
+  --backstage-action: var(--lime);
   --mint: #e4f5e9;
   --mist: #b7d3c4; /* secondary text on pine */
   --chosen: light-dark(#e4f5e9,#13261f);
@@ -56,6 +59,26 @@
   --body: 400 16px/25px var(--font-text);
   --caption: 400 14px/20px var(--font-text);
   --backstage: 400 14px/22px var(--font-mono); /* what the other agents do not see */
+}
+
+/* The competitive mode turns the forum red. Lime stays with whoever has the floor. */
+:root[data-mode=competitive] {
+  --night: #17090c;
+  --ground: light-dark(#fcf5f3,#17090c);
+  --surface: light-dark(#ffffff,#2b1318);
+  --ink: light-dark(#2a1014,#f9e9e6);
+  --muted: light-dark(#704a4e,#c4a2a3);
+  --line: light-dark(#e6cdca,#532a31);
+  --action: light-dark(#8a1c2c,#ff9b85);
+  --on-action: light-dark(#fdeae6,#17090c);
+  --connector: light-dark(#b3392f,#ff9b85);
+  --pine: #5c1420;
+  --pine-line: #853440;
+  --pine-ring: #c98a8f;
+  --backstage-action: #ff9b85;
+  --mint: #fde8e3;
+  --mist: #e3bab7;
+  --chosen: light-dark(#fbe3de,#2b1318);
 }
 
 *,
@@ -157,8 +180,8 @@ body>header,
   --muted: var(--mist);
   --ink: var(--mint);
   --surface: var(--pine);
-  --line: #2f5a4b;
-  --action: var(--lime);
+  --line: var(--pine-line);
+  --action: var(--backstage-action);
   --on-action: var(--night);
   --tension: #ff8db8;
   background: var(--pine);
@@ -202,6 +225,29 @@ body>header h1 {
   color: var(--night);
 }
 
+/* The mode is always in sight, and leads to where it is changed. */
+#open-mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+#open-mode svg {
+  flex: none;
+}
+
+[data-mode=competitive] #open-mode {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--pine);
+  font-weight: 600;
+}
+
+:root:not([data-mode=competitive]) #open-mode svg {
+  display: none;
+}
+
 #controls {
   display: flex;
   gap: 10px;
@@ -227,7 +273,7 @@ body>header h1 {
 
 #now {
   flex: 1;
-  min-width: 240px;
+  min-width: 160px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -643,7 +689,7 @@ body:not([data-screen=square],[data-screen=communities]) #roster-box {
 .draw li {
   margin-bottom: var(--space-2);
   padding: 8px 18px;
-  border: 2px solid #7fa693;
+  border: 2px solid var(--pine-ring);
   border-radius: var(--radius-md);
 }
 
@@ -1083,65 +1129,6 @@ dialog .check {
 .check input {
   width: auto;
   margin: 0;
-}
-
-/* The languages of the communities. */
-.entry>* {
-  padding-block: 4px;
-}
-
-.word {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 12px;
-  margin-block: 0;
-  min-height: 30px;
-}
-
-.word.backstage {
-  align-items: center;
-}
-
-.word b,
-.coded {
-  font: var(--title);
-}
-
-#reader .coded {
-  margin: 2px 0 0;
-}
-
-.outcome {
-  margin: 0 0 6px;
-  font: var(--backstage);
-  overflow-wrap: anywhere;
-}
-
-.outcome span {
-  color: var(--muted);
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font: var(--caption);
-}
-
-th,
-td {
-  padding: 5px 0;
-  border-bottom: 1px solid var(--line);
-  text-align: right;
-  font-weight: 400;
-}
-
-th:first-child {
-  text-align: left;
-}
-
-thead th {
-  color: var(--muted);
 }
 
 .energy {

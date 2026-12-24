@@ -21,7 +21,6 @@ from agora.domain.entities import (
     Verbosity,
 )
 from agora.domain.goals import Goal
-from agora.domain.languages import Pace, Round, Word
 from agora.domain.tools import ToolInfo, ToolResult, ToolUse
 from agora.domain.workshop import Artifact, Project
 
@@ -207,34 +206,6 @@ class ToolLog(Protocol):
     def counts(self) -> dict[str, int]: ...
 
 
-class LanguageRepository(Protocol):
-    """What the communities invent in the game of languages. It goes away with the community."""
-
-    def rivals(self) -> frozenset[int]:
-        """The communities that are playing: two, or fewer if any was deleted."""
-        ...
-
-    def set_rivals(self, community_ids: Sequence[int]) -> None: ...
-    def counts(self) -> dict[int, int]:
-        """Rounds played by each community."""
-        ...
-
-    def rounds(self, community_id: int) -> Sequence[Round]:
-        """In chronological order."""
-        ...
-
-    def add_round(self, played: Round) -> None: ...
-    def words(self, community_id: int) -> Sequence[Word]:
-        """In the order they appeared, including the forgotten ones."""
-        ...
-
-    def learn(self, community_id: int, word: str, meaning: str, author: str, at: float) -> None:
-        """Adds the word, or changes what it means."""
-        ...
-
-    def forget(self, community_id: int, words: Sequence[str], at: float) -> None: ...
-
-
 class ReportRepository(Protocol):
     def list(self) -> Sequence[Report]: ...
     def get(self, report_id: int) -> Report: ...
@@ -252,7 +223,6 @@ class Preferences:
     communities: CommunityRules = field(default_factory=CommunityRules)
     model: str = ""  # the default one; empty: the one of the installation
     mode: Mode = Mode.FREE
-    language_pace: Pace = Pace.OFF
 
 
 class PreferenceRepository(Protocol):
@@ -275,8 +245,6 @@ class Storage(Protocol):
     def workshop(self) -> WorkshopRepository: ...
     @property
     def tool_log(self) -> ToolLog: ...
-    @property
-    def languages(self) -> LanguageRepository: ...
     @property
     def reports(self) -> ReportRepository: ...
     @property

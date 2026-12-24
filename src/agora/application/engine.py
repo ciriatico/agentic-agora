@@ -13,16 +13,13 @@ from agora.application.live import LiveBoard, Place
 from agora.application.ports import Clock, Storage
 from agora.application.study_forum import StudyForum, StudyRequest
 from agora.application.translation import explain
-from agora.application.turn.code_game import CodeGame, can_play
 from agora.application.turn.take_turn import TakeTurn
 from agora.domain.entities import ForumError, NotFoundError
-from agora.domain.languages import Pace
 from agora.domain.policies import pick_speaker
 
 logger = logging.getLogger(__name__)
 
 RETRY_SECONDS = 10
-TURNS_PER_ROUND = 2  # of the forum, between two rounds of the game of languages
 
 Job = Coroutine[Any, Any, None]
 
@@ -32,7 +29,6 @@ class ForumEngine:
         self,
         storage: Storage,
         take_turn: TakeTurn,
-        game: CodeGame,
         study_forum: StudyForum,
         interview: Interview,
         live: LiveBoard,
@@ -41,8 +37,6 @@ class ForumEngine:
     ) -> None:
         self._storage = storage
         self._take_turn = take_turn
-        self._game = game
-        self._turns_since_round = 0
         self._study_forum = study_forum
         self._interview = interview
         self._live = live
@@ -138,18 +132,8 @@ class ForumEngine:
                     return self._take_turn.execute(agent, must_post=True)
         if not self._live.status.running or self._seconds_left() > 0:
             return None
-        if self._is_time_for_a_round():
-            self._turns_since_round = 0
-            return self._game.play()
-        self._turns_since_round += 1
         speaker = pick_speaker(self._storage.agents.list(), self._rng)
         return self._take_turn.execute(speaker) if speaker else None
-
-    def _is_time_for_a_round(self) -> bool:
-        pace = self._storage.preferences.get().language_pace
-        if pace is Pace.OFF or not can_play(self._game.sides()):
-            return False
-        return pace is Pace.ONLY or self._turns_since_round >= TURNS_PER_ROUND
 
     def _announce_studies(self) -> None:
         self._live.status.pending_studies = [request.title for request in self._studies]

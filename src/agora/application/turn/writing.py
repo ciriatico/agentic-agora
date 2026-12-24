@@ -4,11 +4,10 @@ from agora.application.live import Place
 from agora.application.ports import Prompt
 from agora.application.prompts import turn as prompts
 from agora.application.prompts.common import Writing
-from agora.application.prompts.languages import chat_words
 from agora.application.turn.desk import Desk
 from agora.application.turn.energy import Energy
 from agora.domain.actions import Action
-from agora.domain.communities import Community, Message
+from agora.domain.communities import Message
 from agora.domain.energy import COST
 from agora.domain.entities import Agent, Post, Topic, TopicKind, Verbosity
 from agora.domain.policies import talkable
@@ -68,7 +67,6 @@ class Writer:
             length,
             standing=self._energy.standing(agent),
             supportable=list(supportable),
-            words=self._words(community),
         )
         writing = await desk.generator.write(prompt, agent.profile.name)
         message = Message(agent.profile.name, writing.text, desk.clock(), agent.id, writing.thought)
@@ -76,16 +74,6 @@ class Writer:
         desk.credit(research, message_id=message_id)
         self._energy.support(agent, writing.supports, supportable)
         desk.live.saved()
-
-    def _words(self, community: Community) -> str:
-        """The language of the community, if it is playing the game that creates one."""
-        storage = self._desk.storage
-        rivals = storage.languages.rivals()
-        if community.id not in rivals:
-            return ""
-        others = [c.name for c in storage.communities.list() if c.id in rivals - {community.id}]
-        words = [w for w in storage.languages.words(community.id) if w.forgotten_at is None]
-        return chat_words(words, others[0]) if others else ""
 
     async def _open(
         self, agent: Agent, prompt: Prompt, kind: TopicKind, research: ToolUse | None = None

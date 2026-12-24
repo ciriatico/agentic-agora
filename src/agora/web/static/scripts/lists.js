@@ -4,7 +4,6 @@ import { $, button, el, face, formatTime, plural, render } from './dom.js'
 import { filterTopics, isFiltering } from './filter.js'
 import { t } from './i18n.js'
 import { KINDS, SCREENS } from './kinds.js'
-import { setupButton } from './languages.js'
 import { describeAgent, describeEnergy, expressionOf } from './status.js'
 import { currentScreen, isSelected, itemsOf, openScreen, select, store, unreadCount } from './store.js'
 
@@ -26,13 +25,6 @@ const LISTS = {
     title: community => community.name,
     detail: community => `${plural(community.message_count, 'message')} · ${people(community)}`,
     action: () => button('new-community', t('Create community'), openCommunityDialog),
-  },
-  language: {
-    label: 'Languages',
-    empty: 'None yet. Choose two communities, and each will invent words the other does not understand.',
-    title: language => language.name,
-    detail: language => `${plural(language.rounds, 'message')} · ${language.playing ? t('against {rival}', language) : t('Stopped')}`,
-    action: setupButton,
   },
   artifact: {
     label: 'Works',

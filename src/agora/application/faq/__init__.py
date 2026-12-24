@@ -8,12 +8,10 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-from agora.application.engine import TURNS_PER_ROUND
 from agora.application.turn.inner_life import REFLECT_EVERY, REMEMBER_EVERY
 from agora.domain.actions import Action
-from agora.domain.energy import ATTENTION, CODE, COST, MOST, REST, START, SUPPORT
+from agora.domain.energy import ATTENTION, COST, MOST, REST, START, SUPPORT
 from agora.domain.entities import RECENT_POSTS, Language
-from agora.domain.languages import GENERATION, MESSAGE_LENGTH, OPTIONS
 from agora.domain.policies import ForumRules
 
 
@@ -64,9 +62,4 @@ def _facts(rules: ForumRules) -> dict[str, int]:
         "attention": ATTENTION,
         "support": SUPPORT,
         "rest": REST,
-        "code": CODE,
-        "options": OPTIONS,
-        "message_length": MESSAGE_LENGTH,
-        "generation": GENERATION,
-        "turns_per_round": TURNS_PER_ROUND,
     }
