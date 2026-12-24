@@ -1456,8 +1456,9 @@ thead th {
   flex-wrap: wrap;
 }
 
-.heading:has(.periods) h2 {
+#reader .heading:has(.periods) h2 {
   flex: none;
+  overflow-wrap: normal;
 }
 
 @media(max-width:600px) {
