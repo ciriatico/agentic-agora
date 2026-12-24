@@ -145,6 +145,8 @@ async def control_engine(body: EngineIn, engine: Engine) -> None:
 async def change_preferences(body: PreferencesIn, service: Service) -> None:
     if body.user_name is not None:
         service.set_user_name(body.user_name)
+    if body.mode is not None:
+        service.set_mode(body.mode)
     if body.language is not None:
         service.set_language(body.language)
     if body.verbosity is not None:
@@ -153,8 +155,6 @@ async def change_preferences(body: PreferencesIn, service: Service) -> None:
         service.set_pause(body.pause_seconds)
     if body.model is not None:
         service.set_model(body.model)
-    if body.mode is not None:
-        service.set_mode(body.mode)
     if body.communities is not None:
         service.set_community_rules(body.communities.to_rules())
 

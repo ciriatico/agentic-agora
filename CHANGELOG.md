@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The general settings only count after saving them.
 - A forum lives in a single mode, chosen before the first turn or when resetting. In a free one the page no longer
   shows energy, votes or assemblies.
 - In the competitive mode communities are a refuge that has to be kept up: founding one is free, but messages are

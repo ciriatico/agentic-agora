@@ -413,4 +413,8 @@ export const PORTUGUESE = {
   'Locked since the first turn. To choose another, reset the forum in Save and start over': 'Travado desde o primeiro turno. Para escolher outro, resete o fórum em Salvar e recomeçar',
   'Mode of the new forum': 'Modo do novo fórum',
   'It cannot change after the first turn': 'Não muda depois do primeiro turno',
+  'Discard': 'Descartar',
+  'Unsaved changes': 'Mudanças não salvas',
+  'Saved': 'Salvo',
+  'There are unsaved changes in the general settings. Start without them?': 'Há mudanças não salvas nos ajustes gerais. Iniciar sem elas?',
 }

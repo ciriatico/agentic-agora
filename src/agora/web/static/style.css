@@ -1134,6 +1134,16 @@ dialog .check {
   margin: 0;
 }
 
+#general-form .actions {
+  align-items: center;
+  gap: var(--space-2);
+}
+
+#general-form .actions button {
+  font-size: 16px;
+  padding: 5px 16px;
+}
+
 #mode-fixed {
   display: block;
   color: var(--ink);
