@@ -2,7 +2,7 @@
 import { api, attempt } from './api.js'
 import { $, button, el, formatTime, plural, render } from './dom.js'
 import { t } from './i18n.js'
-import { show, store } from './store.js'
+import { select, show, store } from './store.js'
 
 function saveRow(point) {
   const restore = async () => {
@@ -45,6 +45,6 @@ export function setupSaves() {
   $('#reset').addEventListener('click', async () => {
     if (!confirm(t('Reset the forum? Whatever is not in a save point is lost.'))) return
     try { await api.startOver($('#reset-mode').value) } catch (failure) { return alert(failure.message) }
-    show('topic')
+    select('setting', 'general') // where the new forum is set up, mode included
   })
 }
