@@ -118,7 +118,6 @@ PORTUGUESE = {
     "Nobody won, and the energy of the assembly is lost.": (
         "Ninguém venceu, e a energia da assembleia se perdeu."
     ),
-    "The assembly ended without a decision.": "A assembleia acabou sem decisão.",
     # Notices in the community chats
     "{name} put {amount} of energy in the pot.{said}": (
         "{name} pôs {amount} de energia no caixa.{said}"
@@ -179,6 +178,9 @@ PORTUGUESE = {
     "Somebody is already called {name}.": "Já existe alguém chamado {name}.",
     "There is already a goal called {name}.": "Já existe um objetivo chamado {name}.",
     "The goal {name} is disabled.": "O objetivo {name} está desligado.",
+    "The mode is fixed since the first turn. Reset the forum to choose another.": (
+        "O modo é fixo desde o primeiro turno. Resete o fórum para escolher outro."
+    ),
     "{name} has nowhere to post right now.": "{name} não tem onde postar agora.",
     "The text mentions minors, which is not allowed on this forum.": (
         "O texto menciona menores, o que não é permitido neste fórum."

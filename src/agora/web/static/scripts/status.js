@@ -1,7 +1,7 @@
 import { api, attempt } from './api.js'
 import { $, el, face, render } from './dom.js'
+import { hasUnsaved, renderGeneral, setupGeneral } from './general.js'
 import { t } from './i18n.js'
-import { fillModels } from './models.js'
 import { agentById, beingWritten, DRAFT, isDraftSelected, select, store } from './store.js'
 
 const WRITING = {
@@ -65,22 +65,17 @@ function describeIdle({ live, agents }) {
   return t('Between turns')
 }
 
-/** Leaves the field being edited alone. */
-function showValue(selector, value) {
-  if (document.activeElement !== $(selector)) $(selector).value = value
-}
-
 /** The whole page changes color with the mode, and the header names it. */
 function showMode(mode) {
   document.documentElement.dataset.mode = mode
+  $('#filter [data-kind=assembly]').hidden = mode !== 'competitive'
   $('#open-mode span').textContent = mode === 'competitive' ? t('Competitive mode') : t('Free mode')
-  $('#open-mode').title = t('Change the mode')
+  $('#open-mode').title = t('The mode of this forum')
 }
 
 export function renderStatus() {
-  const { live, model, mode } = store.forum
+  const { live, mode } = store.forum
   showMode(mode) // first: the faces take its color
-  if (document.activeElement !== $('#model')) fillModels($('#model'), model)
   const who = live.study_title ? t('Anthropologist') : agentById(live.agent_id)?.name
   if (live.phase && who) {
     const writing = beingWritten()
@@ -97,11 +92,7 @@ export function renderStatus() {
     render($('#now'), el('span', { class: 'dot' }), el('span', { class: 'muted' }, describeIdle(store.forum)))
   }
 
-  showValue('#verbosity', store.forum.verbosity)
-  showValue('#mode', store.forum.mode)
-  showValue('#language', store.forum.language)
-  showValue('#pause', store.forum.pause_seconds)
-  showValue('#user-name', store.forum.user_name)
+  renderGeneral()
   for (const field of ruleFields()) {
     if (document.activeElement !== field) field.value = store.forum.community_rules[field.name]
   }
@@ -130,23 +121,13 @@ function saveRules() {
 
 export function setupStatus() {
   $('#community-rules').addEventListener('change', saveRules)
-  $('#toggle').addEventListener('click', () => store.forum && attempt(api.setRunning(!store.forum.live.running)))
+  setupGeneral()
+  $('#toggle').addEventListener('click', () => {
+    if (!store.forum) return
+    const { running } = store.forum.live
+    if (!running && hasUnsaved() && !confirm(t('There are unsaved changes in the general settings. Start without them?'))) return
+    attempt(api.setRunning(!running))
+  })
   $('#open-mode').addEventListener('click', () => store.forum && select('setting', 'general'))
-  $('#verbosity').addEventListener('change', event => attempt(api.setPreferences({ verbosity: event.target.value })))
-  $('#mode').addEventListener('change', event => attempt(api.setPreferences({ mode: event.target.value })))
-  $('#language').addEventListener('change', event => attempt(api.setPreferences({ language: event.target.value })))
-  $('#model').addEventListener('change', event => {
-    event.target.blur()
-    attempt(api.setPreferences({ model: event.target.value }))
-  })
-  $('#pause').addEventListener('change', event => {
-    const seconds = Math.min(600, Math.max(0, Math.round(Number(event.target.value) || 0)))
-    event.target.value = seconds
-    attempt(api.setPreferences({ pause_seconds: seconds }))
-  })
-  $('#user-name').addEventListener('change', async event => {
-    await attempt(api.setPreferences({ user_name: event.target.value }))
-    event.target.value = store.forum.user_name
-  })
   setInterval(() => { if ($('#elapsed')) $('#elapsed').textContent = elapsed() }, 1000)
 }

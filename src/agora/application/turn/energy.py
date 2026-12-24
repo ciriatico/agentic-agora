@@ -12,7 +12,6 @@ from agora.domain.energy import (
     COST,
     REST,
     SHORT,
-    START,
     SUPPORT,
     EnergyChange,
     Gift,
@@ -106,15 +105,6 @@ class Energy:
         if before.energy and not after:
             text = self._desk.say("Ran out of energy and cannot post in public.")
             self._desk.record(before, LifeEventKind.ENERGY, text)
-
-    def start_competition(self) -> None:
-        """Everybody enters it with the same."""
-        agents = self._desk.storage.agents
-        before = agents.list()
-        agents.reset_energy(START)
-        self._desk.storage.communities.reset_pots()
-        for agent in before:
-            self._note(agent.id, agent.energy, START)
 
     def _note(self, agent_id: int, before: int, after: int) -> None:
         if after != before:

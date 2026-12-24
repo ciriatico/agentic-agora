@@ -1,11 +1,12 @@
 import random
 
 import pytest
+from conftest import until
 
 from agora.domain.actions import Action
 from agora.domain.communities import CommunityRules, Role
 from agora.domain.energy import MOST, START, Mode, affordable
-from agora.domain.entities import LifeEventKind
+from agora.domain.entities import LifeEventKind, ValidationError
 from agora.domain.policies import draw_action
 
 
@@ -110,18 +111,49 @@ def test_need_pushes_towards_allies():
     assert talks(needs_allies=True) == pytest.approx(2 / 3.2, abs=0.04)
 
 
-def test_everybody_enters_a_competition_with_the_same(forum, rivals):
+def test_the_mode_is_chosen_before_the_first_turn(forum):
+    forum.add()
+    forum.service.open_topic("T", "Hi")  # the user can prepare the forum first
+    for mode in (Mode.COMPETITIVE, Mode.FREE, Mode.COMPETITIVE):
+        forum.service.set_mode(mode)
+        assert forum.storage.preferences.get().mode is mode
+    assert not forum.service.snapshot().started
+
+
+async def test_a_forum_never_changes_modes(forum, rivals):
     ana, _ = rivals
-    forum.storage.agents.change_energy(ana.id, MOST)
-    assert energy(forum, ana) == MOST
-    forum.service.set_mode(Mode.COMPETITIVE)  # already in it: nothing changes
-    assert energy(forum, ana) == MOST
-    forum.service.set_mode(Mode.FREE)
-    forum.service.set_mode(Mode.COMPETITIVE)
-    assert energy(forum, ana) == START
-    forum.storage.agents.change_energy(ana.id, 2)
+    forum.model.wants("discuss")
+    await forum.act(ana)
+    assert forum.service.snapshot().started
+    forum.service.set_mode(Mode.COMPETITIVE)  # the same: nothing to refuse
+    with pytest.raises(ValidationError, match="fixed since the first turn"):
+        forum.service.set_mode(Mode.FREE)
+    forum.service.delete_agent(ana.id)  # what it wrote stays
+    with pytest.raises(ValidationError):
+        forum.service.set_mode(Mode.FREE)
+
+
+async def test_the_mode_does_not_change_during_the_first_turn(running):
+    ana = running.add()
+    running.service.open_topic("T", "Hi")
+    running.model.hold = True
+    running.engine.request_turn(ana.id)
+    await until(lambda: running.live.draft)
+    with pytest.raises(ValidationError):
+        running.service.set_mode(Mode.COMPETITIVE)
+
+
+async def test_starting_over_is_when_the_mode_can_change(forum, rivals):
+    ana, _ = rivals
+    forum.model.wants("discuss")
+    await forum.act(ana)
     forum.service.start_over()
+    assert forum.storage.preferences.get().mode is Mode.COMPETITIVE
     assert energy(forum, ana) == START
+    await forum.act(ana)
+    forum.service.start_over(Mode.FREE)
+    snapshot = forum.service.snapshot()
+    assert (snapshot.preferences.mode, snapshot.started) == (Mode.FREE, False)
 
 
 def test_what_can_be_afforded():

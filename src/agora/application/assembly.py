@@ -55,6 +55,6 @@ def assemble(
     interview = Interview(desk)
     engine = ForumEngine(storage, turn, study, interview, live, clock, rng)
     service = ForumService(
-        desk, society, energy, assemblies, study, interview, engine, save_points, publisher, model
+        desk, society, energy, study, interview, engine, save_points, publisher, model
     )
     return Forum(engine, service, turn)

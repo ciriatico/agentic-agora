@@ -24,7 +24,6 @@ from agora.application.ports import (
 )
 from agora.application.study_forum import StudyForum, Subject
 from agora.application.translation import explain
-from agora.application.turn.assembly import Assemblies
 from agora.application.turn.desk import Desk
 from agora.application.turn.energy import Energy
 from agora.application.turn.society import Society
@@ -81,6 +80,7 @@ class Snapshot:
     preferences: Preferences
     model: str
     assembly: AssemblyStatus | None
+    started: bool  # from the first turn on, the mode is fixed
 
 
 class ForumService:
@@ -89,7 +89,6 @@ class ForumService:
         desk: Desk,
         society: Society,
         energy: Energy,
-        assemblies: Assemblies,
         study_forum: StudyForum,
         interview: Interview,
         engine: ForumEngine,
@@ -101,7 +100,6 @@ class ForumService:
         self._desk = desk
         self._society = society
         self._energy = energy
-        self._assemblies = assemblies
         self._study_forum = study_forum
         self._interview = interview
         self._engine = engine
@@ -135,6 +133,7 @@ class ForumService:
             preferences=preferences,
             model=preferences.model or self._model.name,
             assembly=self._assembly(agents),
+            started=storage.agents.have_acted(),
         )
 
     def _assembly(self, agents: Sequence[Agent]) -> AssemblyStatus | None:
@@ -371,11 +370,14 @@ class ForumService:
         return await self._model.installed()
 
     def set_mode(self, mode: Mode) -> None:
-        """Everybody enters a competition with the same energy."""
-        if mode is not self._storage.preferences.get().mode:
-            self._assemblies.dissolve()
-            if mode is Mode.COMPETITIVE:
-                self._energy.start_competition()
+        """A forum lives in a single mode: what agents wrote and remember in one makes no sense in
+        the other."""
+        if mode is self._storage.preferences.get().mode:
+            return
+        if self.live.agent_id is not None or self._storage.agents.have_acted():
+            raise ValidationError(
+                "The mode is fixed since the first turn. Reset the forum to choose another."
+            )
         self._change_preferences(mode=mode)
 
     def set_pause(self, seconds: int) -> None:
@@ -388,12 +390,13 @@ class ForumService:
 
     # Starting over and going back
 
-    def start_over(self) -> None:
+    def start_over(self, mode: Mode | None = None) -> None:
+        """In the given mode; without one, in the same."""
         self._engine.stop()
         self._storage.start_over(
             self._desk.clock(), self._desk.say("Started over, with no memory.")
         )
-        self._forum_changed()
+        self._change_preferences(mode=mode or self._storage.preferences.get().mode)
 
     def save_points(self) -> Sequence[SavePoint]:
         return self._save_points.list()

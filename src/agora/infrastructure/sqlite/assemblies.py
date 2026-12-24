@@ -66,14 +66,6 @@ class SqliteAssemblies:
                 (win.assembly_id, win.agent_id),
             )
 
-    def dissolve(self) -> int | None:
-        current = self.current()
-        with self._db:
-            self._db.execute("DELETE FROM assembly_wins")
-            self._db.execute("DELETE FROM assemblies WHERE closed_at IS NULL")
-            self._restart_wait()
-        return current.topic_id if current else None
-
     def count_turn(self) -> int:
         with self._db:
             self._db.execute("UPDATE assembly_wait SET turns = turns + 1")

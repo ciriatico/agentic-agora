@@ -1,27 +1,21 @@
 /** The graph of who deals with whom. The server decides the places and the groups; here it is only drawn. */
 import { button, el } from './dom.js'
 import { t } from './i18n.js'
-import { ties } from './kinds.js'
+import { chosenTies, tiesOf, toggleTie } from './kinds.js'
 import { asTable, muted, nameOf, part, shape, tile, tiles } from './pieces.js'
-import { select } from './store.js'
+import { select, store } from './store.js'
 
-const TIES = [
-  { id: 'reply', label: 'Replies' }, { id: 'chat', label: 'Chat' }, { id: 'mention', label: 'Mentions' },
-  { id: 'energy', label: 'Energy given' }, { id: 'vote', label: 'Votes' },
-]
 const WIDTH = 760
 const HEIGHT = 500
 const MARGIN = 60
 const BEND = 0.14 // so that both directions of a pair can be seen
 const NAMED = 3
 
-/** At least one is always chosen. */
 const tiePicker = totals => el('div', { class: 'periods', role: 'group', 'aria-label': t('What to count') },
-  ...TIES.map(({ id, label }) => button(`tie-${id}`, `${t(label)} ${totals[id]}`, () => {
-    if (!ties.has(id)) ties.add(id)
-    else if (ties.size > 1) ties.delete(id)
+  ...tiesOf(store.forum).map(({ id, label }) => button(`tie-${id}`, `${t(label)} ${totals[id]}`, () => {
+    toggleTie(id, store.forum)
     select('number', 'network')
-  }, { 'aria-pressed': String(ties.has(id)) })))
+  }, { 'aria-pressed': String(chosenTies(store.forum).includes(id)) })))
 
 function arrow(from, to, weight, strongest) {
   const [dx, dy] = [to.cx - from.cx, to.cy - from.cy]

@@ -12,10 +12,13 @@ let asked = '' // the text and the state of the forum in the latest search
 
 const query = () => $('#filter').elements.query.value.trim()
 
-export const isFiltering = () => kinds.size > 0 || found !== null
+/** Assemblies only exist, and can only be chosen, in a competitive forum. */
+const wanted = () => [...kinds].filter(kind => kind !== 'assembly' || store.forum.mode === 'competitive')
+
+export const isFiltering = () => wanted().length > 0 || found !== null
 
 export const filterTopics = topics => topics.filter(topic =>
-  (!kinds.size || kinds.has(topic.kind)) && (!found || found.has(topic.id)))
+  (!wanted().length || wanted().includes(topic.kind)) && (!found || found.has(topic.id)))
 
 /** Asks again only when the text or the posts have changed. */
 export async function search() {
