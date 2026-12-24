@@ -26,7 +26,9 @@ class Pots:
         name, wanted, words = prompts.parse_funding(await desk.generator.generate(prompt))
         if name not in options:
             return
-        community = storage.communities.get(options[name].id)
+        community = desk.joined(options[name].id, agent)
+        if community is None:
+            return
         has = storage.agents.get(agent.id).energy
         amount = min(wanted, has, MOST_POT - community.pot)
         if amount <= 0:
@@ -68,11 +70,13 @@ class Pots:
             self._energy.standing(agent),
         )
         name, wanted, words = prompts.parse_handing(await desk.generator.generate(prompt))
-        if name == NOBODY or name not in ids:
+        now = desk.joined(community.id, agent)
+        if name == NOBODY or name not in ids or not now or not now.member(ids[name]):
+            return
+        if not with_pot_in_hand(agent, [now]):
             return
         receiver = storage.agents.get(ids[name])
-        pot = storage.communities.get(community.id).pot
-        amount = min(wanted, pot, MOST - receiver.energy)
+        amount = min(wanted, now.pot, MOST - receiver.energy)
         if amount <= 0:
             return
         author = agent.profile.name

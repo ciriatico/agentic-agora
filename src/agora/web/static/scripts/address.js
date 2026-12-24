@@ -4,7 +4,7 @@
  */
 import { t } from './i18n.js'
 import { KINDS, SCREENS } from './kinds.js'
-import { currentScreen, DRAFT, itemsOf, openScreen, select, selectedItem, store } from './store.js'
+import { currentScreen, isDraft, itemsOf, openScreen, select, selectedItem, store } from './store.js'
 
 const NAME = document.title
 let opening = false // while following an address, there is nothing to add to the history
@@ -12,7 +12,7 @@ let opening = false // while following an address, there is nothing to add to th
 function currentAddress() {
   const { selected } = store
   // What is still being written has no id yet.
-  if (!selected || selected.id === DRAFT) return `#/${currentScreen()}`
+  if (!selected || isDraft(selected.id)) return `#/${currentScreen()}`
   return ['#', selected.kind, selected.id, selected.part].filter(part => part !== undefined).join('/')
 }
 

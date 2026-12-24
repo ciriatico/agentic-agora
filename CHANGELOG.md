@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Several agents can act at the same time, in Settings. It is off by default and is only faster if Ollama
+  accepts that many requests at once.
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

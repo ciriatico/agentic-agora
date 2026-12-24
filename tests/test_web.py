@@ -204,12 +204,14 @@ async def test_the_page_never_shows_a_piece_of_the_draft_twice(forum, monkeypatc
             kind, data = (line.split(": ", 1)[1] for line in message.strip().split("\n"))
             content = json.loads(data)
             if kind == "draft":
-                seen.append(seen[-1] + content)
+                seen.append(seen[-1] + "".join(content.values()))
             else:
-                seen.append((content["live"] if kind == "forum" else content)["draft"])
+                acts = (content["live"] if kind == "forum" else content)["acts"]
+                seen.append(acts[0]["draft"] if acts else "")
         return seen[-1]
 
     await read()
+    board.start_turn(1)
     board.start_writing(Place.TOPIC, "T", 1)
     # The end of the thought and the start of the text arrive at once.
     board.show_draft("Ves", "They still explain.")

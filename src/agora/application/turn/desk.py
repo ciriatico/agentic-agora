@@ -6,6 +6,7 @@ from agora.application.live import LiveBoard
 from agora.application.ports import Clock, Storage
 from agora.application.toolbox import Toolbox
 from agora.application.translation import translate
+from agora.domain.communities import Community
 from agora.domain.entities import Agent, LifeEvent, LifeEventKind
 from agora.domain.policies import ForumRules
 from agora.domain.tools import ToolUse
@@ -29,6 +30,12 @@ class Desk:
     def say(self, template: str, **values: object) -> str:
         """A text for the user to read, in the language of the forum."""
         return translate(self.storage.preferences.get().language, template, **values)
+
+    def joined(self, community_id: int, agent: Agent) -> Community | None:
+        """The community as it is now, if the agent is still in it: others act while it writes."""
+        communities = self.storage.communities.list()
+        now = next((c for c in communities if c.id == community_id), None)
+        return now if now and now.member(agent.id) else None
 
     def credit(
         self,

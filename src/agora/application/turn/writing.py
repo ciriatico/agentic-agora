@@ -75,6 +75,8 @@ class Writer:
             supportable=list(supportable),
         )
         writing = await desk.generator.write(prompt, agent.profile.name)
+        if not desk.joined(community.id, agent):
+            return
         message = Message(agent.profile.name, writing.text, desk.clock(), agent.id, writing.thought)
         message_id = desk.storage.communities.add_message(community.id, message)
         desk.credit(research, message_id=message_id)

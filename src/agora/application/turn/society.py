@@ -36,6 +36,7 @@ class Society:
         }
         prompt = prompts.founding_prompt(agent, communities, list(guests))
         plan = prompts.parse_founding(await desk.generator.generate(prompt))
+        communities = desk.storage.communities.list()  # others may have founded some meanwhile
         if plan is None or plan.name.casefold() in (c.name.casefold() for c in communities):
             desk.record(
                 agent, LifeEventKind.SILENCE, desk.say("Wanted to found a community and gave up.")
@@ -100,7 +101,7 @@ class Society:
         )
         prompt = prompts.invite_prompt(agent, community, list(by_name))
         name, text = prompts.parse_invite(await desk.generator.generate(prompt))
-        if name in by_name and text:
+        if name in by_name and text and self._may_invite(agent, community, by_name[name]):
             self._send_invite(agent, community, by_name[name], text)
             desk.live.saved()
 
@@ -113,6 +114,8 @@ class Society:
         )
         prompt = prompts.answer_prompt(agent, invite, community)
         answer = prompts.parse_answer(await desk.generator.generate(prompt))
+        if community.id not in {c.id for c in desk.storage.communities.list()}:
+            return  # it ended in the meantime, and the invitation with it
         desk.storage.communities.delete_invite(invite.id)
         story = desk.say(
             "“{community}”, invited by {inviter}. Answered: {answer}",
@@ -153,7 +156,8 @@ class Society:
         messages = desk.storage.communities.messages(community.id)
         prompt = prompts.ruling_prompt(agent, community, messages, moves)
         move, speech, _ = prompts.parse_ruling(await desk.generator.generate(prompt), moves)
-        if move:
+        now = desk.joined(community.id, agent)
+        if move and now and move in power_moves(now, agent.id):
             self._apply(agent, community, move, speech)
             desk.live.saved()
 
@@ -165,7 +169,7 @@ class Society:
         desk.live.enter(Phase.ORGANIZING, desk.say("leaving a community"))
         prompt = prompts.leaving_prompt(agent, list(mine.values()))
         name, farewell = prompts.parse_leaving(await desk.generator.generate(prompt))
-        if name in mine:
+        if name in mine and desk.joined(mine[name].id, agent):
             desk.record(
                 agent,
                 LifeEventKind.LEFT,
@@ -196,6 +200,17 @@ class Society:
         for community in self._desk.storage.communities.list():
             if community.member(agent_id):
                 self.remove(community.id, agent_id)
+
+    def _may_invite(self, agent: Agent, community: Community, guest: Agent) -> bool:
+        desk = self._desk
+        now = desk.joined(community.id, agent)
+        invited = frozenset(
+            (i.community_id, i.agent_id) for i in desk.storage.communities.invites()
+        )
+        if now is None or not now.is_admin(agent.id):
+            return False
+        guests = invitable(now, desk.storage.agents.list(), invited, desk.rules)
+        return guest.id in {a.id for a in guests}
 
     def _send_invite(self, agent: Agent, community: Community, guest: Agent, text: str) -> None:
         desk = self._desk

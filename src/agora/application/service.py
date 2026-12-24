@@ -374,7 +374,7 @@ class ForumService:
         the other."""
         if mode is self._storage.preferences.get().mode:
             return
-        if self.live.agent_id is not None or self._storage.agents.have_acted():
+        if any(act.agent_id for act in self.live.acts) or self._storage.agents.have_acted():
             raise ValidationError(
                 "The mode is fixed since the first turn. Reset the forum to choose another."
             )
@@ -382,6 +382,10 @@ class ForumService:
 
     def set_pause(self, seconds: int) -> None:
         self._change_preferences(pause_seconds=seconds)
+
+    def set_parallel(self, turns: int) -> None:
+        """The turns under way go on, even if they are more than that."""
+        self._change_preferences(parallel=turns)
 
     def set_user_name(self, name: str) -> None:
         name = required_text(name, "your name", 40)

@@ -19,30 +19,38 @@ class Collaboration:
 
     async def write(self, agent: Agent) -> None:
         """Adds a part to a work under way or, if there is none, starts one."""
+        desk = self._desk
         options = writable_together(
             agent, self._energy.with_voice(self._desk.storage.communities.list())
         )
         under_way = [c for c in options if c.work]
         community = self._desk.rng.choice(under_way or options)
         if community.work:
-            await self._continue(agent, community, community.work)
+            written = await self._continue(agent, community, community.work)
         else:
-            await self._start(agent, community)
-        self._energy.pay_message(community)
+            written = await self._start(agent, community)
+        if written:
+            self._energy.pay_message(community)
+        else:
+            story = desk.say("Wrote for a work, but somebody was faster.")
+            desk.record(agent, LifeEventKind.SILENCE, story)
         self._desk.live.saved()
 
-    async def _start(self, agent: Agent, community: Community) -> None:
+    async def _start(self, agent: Agent, community: Community) -> bool:
         desk, communities = self._desk, self._desk.storage.communities
         parts = desk.rules.communities.parts_per_work
         desk.live.start_writing(Place.COMMUNITY, community.name, community.id)
         prompt = prompts.opening_prompt(agent, community, communities.messages(community.id), parts)
         raw = await desk.generator.generate(prompt, show_field="text")
         writing, kind, project = prompts.parse_opening(raw, agent.profile.name)
+        if not self._unchanged(agent, community):
+            return False
         kind = kind or desk.say("work")
         work_id = communities.start_work(community.id, writing.title, kind, project, parts)
         self._add_part(agent, community, work_id, writing)
+        return True
 
-    async def _continue(self, agent: Agent, community: Community, work: JointWork) -> None:
+    async def _continue(self, agent: Agent, community: Community, work: JointWork) -> bool:
         desk = self._desk
         desk.live.start_writing(Place.COMMUNITY, community.name, community.id)
         prompt = prompts.part_prompt(agent, community, work, self._parts(community, work))
@@ -50,9 +58,17 @@ class Collaboration:
         writing = parse_writing(raw, agent.profile.name)
         if not writing.text:
             raise ModelError("The model did not manage to write the work.")
+        if not self._unchanged(agent, community):
+            return False
         self._add_part(agent, community, work.id, writing)
         if work.written + 1 >= work.parts:
             self._publish(agent, community, work)
+        return True
+
+    def _unchanged(self, agent: Agent, community: Community) -> bool:
+        """Whether nobody else has written in the meantime."""
+        now = self._desk.joined(community.id, agent)
+        return now is not None and now.work == community.work
 
     def _parts(self, community: Community, work: JointWork) -> list[Message]:
         messages = self._desk.storage.communities.messages(community.id)

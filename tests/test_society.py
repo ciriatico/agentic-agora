@@ -1,7 +1,7 @@
 """Communities, goals, tools, stories and save points, from the turn to the database."""
 
 import pytest
-from conftest import until
+from conftest import drafts, until
 
 from agora.application.default_goals import DEFAULT_GOALS
 from agora.application.live import Place
@@ -282,12 +282,12 @@ async def test_going_back_keeps_what_there_was(running):
     forum.service.open_topic("After", "Hi")
     forum.model.hold = True
     forum.service.ask_to_speak(ana.id)
-    await until(lambda: forum.live.place is Place.TOPIC and forum.live.draft)
+    await until(lambda: drafts(forum.live) and forum.live.acts[0].place is Place.TOPIC)
 
     [point] = forum.service.save_points()
     forum.now.value += 1
     forum.service.restore(point.id)
-    await until(lambda: forum.live.agent_id is None)
+    await until(lambda: not forum.live.acts)
     assert [t.title for t in forum.storage.topics.list()] == ["Before"]
     assert len(forum.service.posts(1)) == 1
     assert "Before going back" in forum.service.save_points()[0].name
@@ -366,7 +366,7 @@ async def test_interviews_stay_between_the_user_and_the_agent(running):
     assert (answer.text, answer.agent_id) == ("I meant it.", ana.id)
     asked = forum.model.prompts[-1]
     assert "I disagree." in asked.user and "[Host]\nWhy?" in asked.user
-    await until(lambda: forum.live.agent_id is None)
+    await until(lambda: not forum.live.acts)
     assert forum.storage.agents.get(ana.id) == before  # neither memory nor activity changes
     assert len(forum.service.posts(1)) == 2
 
@@ -380,10 +380,10 @@ async def test_erasing_an_interview_discards_the_answer_under_way(running):
     ana = running.add()
     running.model.hold = True
     running.service.ask(ana.id, "Why?")
-    await until(lambda: running.live.draft)
-    assert running.live.place is Place.INTERVIEW
+    await until(lambda: drafts(running.live))
+    assert running.live.acts[0].place is Place.INTERVIEW
     running.service.clear_interview(ana.id)
-    await until(lambda: running.live.agent_id is None)
+    await until(lambda: not running.live.acts)
     assert not running.service.interview(ana.id)
 
 

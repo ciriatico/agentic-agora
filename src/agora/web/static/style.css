@@ -295,6 +295,11 @@ body>header h1 {
   flex: none;
 }
 
+#now .busy {
+  display: flex;
+  padding: 3px 6px;
+}
+
 #now button {
   padding: 2px 9px;
   font-size: 14px;

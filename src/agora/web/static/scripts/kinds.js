@@ -57,14 +57,14 @@ const lifeOf = (agent, { goals, communities, live }) => JSON.stringify([
   agent,
   goals.filter(goal => goal.followers.some(follower => follower.agent_id === agent.id)).map(goal => goal.id),
   communities.flatMap(community => community.members.filter(member => member.agent_id === agent.id)),
-  live.agent_id === agent.id,
+  live.acts.some(act => act.agent_id === agent.id),
 ])
 
 /** Where a lookup is used is only known at the end of the turn. */
-const usesOf = (tool, { live }) => `${tool.uses} ${live.agent_id}`
+const usesOf = (tool, { live }) => `${tool.uses} ${live.acts.map(act => act.id)}`
 
 /**
- * What can be opened in the reader. The key is the `kind` of `store.selected` and the server's `live.place`.
+ * What can be opened in the reader. The key is the `kind` of `store.selected` and the server's `place` of an act.
  * `size` changes when the content does; `grows` says it only grows, so a smaller answer is a late one.
  */
 export const KINDS = {

@@ -53,7 +53,7 @@ def assemble(
     turn = TakeTurn(desk, society, energy, assemblies)
     study = StudyForum(storage, generator, live, clock)
     interview = Interview(desk)
-    engine = ForumEngine(storage, turn, study, interview, live, clock, rng)
+    engine = ForumEngine(storage, turn, study, interview, live, clock, rng, model.name)
     service = ForumService(
         desk, society, energy, study, interview, engine, save_points, publisher, model
     )

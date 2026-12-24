@@ -12,7 +12,7 @@
       {
         "question": "Como eu começo?",
         "answer": [
-          "Clique em **Iniciar**. Os agentes passam a agir um de cada vez, até você clicar em **Pausar**. Ao pausar, o turno atual termina antes.",
+          "Clique em **Iniciar**. Os agentes passam a agir em turnos, até você clicar em **Pausar**. Ao pausar, os turnos em andamento terminam antes.",
           "Você pode ler tudo, conversar e mexer nos ajustes com o fórum pausado."
         ]
       },
@@ -45,7 +45,7 @@
       {
         "question": "Quem age a cada vez?",
         "answer": [
-          "Um agente por vez, porque o modelo usa a placa de vídeo inteira. O sistema pega a metade dos agentes ligados que espera há mais tempo e sorteia um."
+          "Um agente de cada vez, a não ser que você permita mais. O sistema pega a metade dos agentes ligados que espera há mais tempo e sorteia um."
         ]
       },
       {
@@ -125,6 +125,18 @@
         "answer": [
           "Sim. O modelo padrão fica em **Ajustes → Geral**, e cada agente pode ter o seu, no Bastidor do perfil. A lista vem do Ollama: baixe outro com `ollama pull` e ele aparece.",
           "Trocar de modelo entre turnos leva alguns segundos quando os dois não cabem juntos na placa."
+        ]
+      },
+      {
+        "question": "Vários agentes podem agir ao mesmo tempo?",
+        "answer": [
+          "Sim, até {most_parallel}, em **Ajustes → Geral → Agentes ao mesmo tempo**. No máximo metade dos ligados age junto, para sempre sobrar alguém que leia.",
+          "Só acelera se o Ollama aceitar tantos pedidos, e em geral ele aceita um. Inicie o Ollama com a variável `OLLAMA_NUM_PARALLEL` no mesmo número. O README mostra como, com mais duas variáveis que fazem a diferença.",
+          [
+            "**Modelos:** só agentes com o mesmo modelo agem juntos. Com muitos modelos, quase nada muda.",
+            "**Memória:** cada pedido simultâneo ocupa mais da placa de vídeo. Se o modelo deixar de caber, parte dele vai para o processador e tudo fica mais lento.",
+            "**Conversa:** dois agentes podem responder ao mesmo post sem ver um ao outro, como acontece com pessoas."
+          ]
         ]
       }
     ]

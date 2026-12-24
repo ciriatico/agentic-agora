@@ -6,6 +6,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from agora.application.live import LiveStatus
+from agora.application.ports import MOST_PARALLEL
 from agora.application.service import Snapshot
 from agora.application.study_forum import Subject
 from agora.domain.actions import Action
@@ -95,6 +96,7 @@ class PreferencesIn(BaseModel):
     communities: CommunityRulesIn | None = None
     model: str | None = Field(None, min_length=1, max_length=300)
     mode: Mode | None = None
+    parallel: int | None = Field(None, ge=1, le=MOST_PARALLEL)
 
 
 class ResetIn(BaseModel):
@@ -152,6 +154,7 @@ def snapshot_out(snapshot: Snapshot) -> dict[str, Any]:
         "community_rules": asdict(preferences.communities),
         "model": snapshot.model,
         "mode": preferences.mode,
+        "parallel": preferences.parallel,
         "started": snapshot.started,
         "max_energy": MOST,
         "max_pot": MOST_POT,

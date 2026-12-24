@@ -108,7 +108,7 @@ async def events(service: Service, bus: Bus) -> StreamingResponse:
 
 async def _event_stream(service: ForumService, bus: EventBus) -> AsyncIterator[str]:
     with bus.subscribe() as queue:
-        shown = service.live.draft  # what the page already has of the text being written
+        shown = _drafts(service)  # what the page already has of the texts being written
         yield _message(EventKind.FORUM, snapshot_out(service.snapshot()))
         while True:
             try:
@@ -118,18 +118,29 @@ async def _event_stream(service: ForumService, bus: EventBus) -> AsyncIterator[s
                 continue
             # The state is read now, not when the event was created, so it may already include
             # pieces of the draft whose events are still in the queue.
-            draft = service.live.draft
+            drafts = _drafts(service)
             match event.kind:
                 case EventKind.FORUM:
                     message = _message(event.kind, snapshot_out(service.snapshot()))
                 case EventKind.LIVE:
                     message = _message(event.kind, live_out(service.live))
                 case EventKind.DRAFT:
-                    if draft == shown or not draft.startswith(shown):
-                        continue  # already there, or another text, which comes with its LIVE
-                    message = _message(event.kind, draft[len(shown) :])
-            shown = draft
+                    # The rest is already there, or is another text, which comes with its LIVE.
+                    grown = {
+                        id: text[len(shown[id]) :]
+                        for id, text in drafts.items()
+                        if id in shown and text != shown[id] and text.startswith(shown[id])
+                    }
+                    if not grown:
+                        continue
+                    message = _message(event.kind, grown)
+                    drafts = {id: drafts[id] if id in grown else shown[id] for id in shown}
+            shown = drafts
             yield message
+
+
+def _drafts(service: ForumService) -> dict[int, str]:
+    return {act.id: act.draft for act in service.live.acts}
 
 
 def _message(kind: EventKind, data: Any) -> str:
@@ -151,6 +162,8 @@ async def change_preferences(body: PreferencesIn, service: Service) -> None:
         service.set_language(body.language)
     if body.verbosity is not None:
         service.set_verbosity(body.verbosity)
+    if body.parallel is not None:
+        service.set_parallel(body.parallel)
     if body.pause_seconds is not None:
         service.set_pause(body.pause_seconds)
     if body.model is not None:

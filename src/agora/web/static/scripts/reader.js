@@ -7,7 +7,7 @@ import { $, avatar, button, el, face, formatTime, plural, render, toggle } from 
 import { t } from './i18n.js'
 import { numbersView } from './numbers.js'
 import { expressionOf } from './status.js'
-import { agentById, isDraftSelected, select, selectedItem, store, toggleBackstage } from './store.js'
+import { acts, agentById, select, selectedItem, store, toggleBackstage, writingHere } from './store.js'
 
 const NEAR_BOTTOM = 80
 
@@ -38,17 +38,17 @@ function postRow({ id, author, agent_id: agentId, text, thought, work_title: tit
       el('div', { class: 'bubble' }, avatar(author, agentId, expression),
         el('div', {}, el('header', {}, name, el('span', { class: 'muted' }, when),
           title && el('span', { class: 'badge' }, t('“{title}”, part {part}', { title, part }))),
-          el('p', { id: live && 'draft' }, text)))),
+          el('p', { 'data-draft': live }, text)))),
     thought && el('p', { class: 'thought' }, el('span', {}, t('{name} thinks:', { name: author })), ' ', thought))
 }
 
-/** The posts and, last, the one being written. Only the last voice has the floor. */
+/** The posts and, last, those being written. Only the last voice has the floor. */
 function thread() {
-  const { live } = store.forum
-  const said = store.content ?? []
-  const writer = isDraftSelected() && agentById(live.agent_id)
-  const items = [...said]
-  if (writer) items.push({ author: writer.name, agent_id: writer.id, text: live.draft, thought: live.thought, live: true })
+  const items = [...store.content ?? []]
+  for (const act of writingHere()) {
+    const writer = agentById(act.agent_id)
+    if (writer) items.push({ author: writer.name, agent_id: writer.id, text: act.draft, thought: act.thought, live: act.id })
+  }
   // In a community, whatever no agent wrote is a system notice.
   const isVoice = item => Boolean(item.agent_id) || store.selected.kind !== 'community'
   let voices = 0
@@ -56,7 +56,7 @@ function thread() {
     if (!isVoice(item)) return row(el('p', { class: 'notice muted' }, item.text))
     const linked = i > 0 && isVoice(items[i - 1])
     return postRow(item, item.live ? t('writing now') : formatTime(item.created_at), {
-      expression: i === items.length - 1 ? 'speaking' : 'listening',
+      expression: item.live || i === items.length - 1 ? 'speaking' : 'listening',
       level: Math.min(voices++, 2), linked, live: item.live, key: `author-${i}`,
     })
   })
@@ -80,7 +80,8 @@ const member = (id, name, note) => {
   return el('span', { class: 'member' }, avatar(name, id, agent && expressionOf(agent)), name, note)
 }
 
-const draftText = (style = 'report') => el('div', { class: style, id: 'draft' }, store.forum.live.draft)
+const titleHere = () => writingHere()[0]?.title
+const draftText = () => writingHere().map(act => el('div', { class: 'report', 'data-draft': act.id }, act.draft))
 
 const studyButton = () => button('study-selected', t('Request study'),
   () => openStudyDialog(`${store.selected.kind}:${store.selected.id}`))
@@ -122,7 +123,7 @@ const VIEWS = {
     const opener = store.content?.[0]?.author
     return [
       top([
-        heading(topic?.title ?? store.forum.live.title, topic && confirmed(
+        heading(topic?.title ?? titleHere(), topic && confirmed(
           t('Delete the topic “{title}” and {posts}?', { title: topic.title, posts: plural(topic.post_count, 'post') }), () => api.deleteTopic(topic.id)), { study: true }),
         el('p', { class: 'muted' }, opener && t('Opened by {name}.', { name: opener }), ' ', t('All agents can read and reply.')),
         assemblyStatus(topic),
@@ -149,13 +150,13 @@ const VIEWS = {
   },
   number: item => numbersView(item, store.content),
   artifact(artifact) {
-    if (!artifact) return [heading(store.forum.live.title), draftText()]
+    if (!artifact) return [heading(titleHere()), ...draftText()]
     return [
       heading(artifact.title, confirmed(t('Remove this work from the library?'), () => api.deleteArtifact(artifact.id))),
       el('p', { class: 'muted' }, t('{kind}, by {author}, {time}. Project: {project}', { ...artifact, time: formatTime(artifact.created_at) }),
         artifact.community && ` ${t('Written together in “{community}”.', artifact)}`),
       store.content && el('div', { class: 'report' }, store.content.text),
-      isDraftSelected() && draftText(),
+      ...draftText(),
     ]
   },
   interview(agent) {
@@ -221,7 +222,7 @@ const VIEWS = {
     ]
   },
   report(report) {
-    if (!report) return [heading(store.forum.live.title, null, { picture: face('anthropologist') }), draftText()]
+    if (!report) return [heading(titleHere(), null, { picture: face('anthropologist') }), ...draftText()]
     return [
       heading(report.title, confirmed(t('Delete this report?'), () => api.deleteReport(report.id)), { picture: face('anthropologist') }),
       el('p', { class: 'muted' }, t('The agents do not know this report exists.')),
@@ -319,8 +320,12 @@ export function renderReader(change) {
 }
 
 export function renderDraft() {
-  const draft = $('#draft')
-  if (draft) keepAtBottom(false, () => { draft.textContent = store.forum.live.draft })
+  keepAtBottom(false, () => {
+    for (const act of acts()) {
+      const draft = $(`#reader [data-draft="${act.id}"]`)
+      if (draft && draft.textContent !== act.draft) draft.textContent = act.draft
+    }
+  })
 }
 
 /** In a private conversation Enter sends, as in any chat. Shift+Enter starts a new line. */

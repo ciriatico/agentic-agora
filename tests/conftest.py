@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from agora.application.assembly import assemble
+from agora.application.live import LiveStatus
 from agora.application.ports import Chunk, ModelInfo, Prompt, ToolError
 from agora.domain.entities import AgentProfile, Language
 from agora.domain.tools import ToolInfo, ToolResult
@@ -22,7 +23,7 @@ from agora.infrastructure.sqlite.storage import SqliteStorage
 class FakeModel:
     """Fills in the requested fields with `answers`; whatever is missing is left empty.
 
-    With `hold`, stops after writing a text until it is canceled.
+    With `hold`, stops after writing a text until it is canceled or the gate opens.
     """
 
     name: str = "fake"
@@ -41,6 +42,7 @@ class FakeModel:
     plain: str = "Some free text."  # answers requests without JSON: memory and reports
     error: Exception | None = None
     hold: bool = False
+    gate: asyncio.Event = field(default_factory=asyncio.Event)
     closed: int = 0
     prompts: list[Prompt] = field(default_factory=list)
 
@@ -61,9 +63,10 @@ class FakeModel:
                     }
                 )
             for piece in re.findall(r"(?s).{1,7}", text):
+                await asyncio.sleep(0)  # as in a real one, others get to act meanwhile
                 yield Chunk(piece)
             if self.hold and (not prompt.json_schema or "_text" in text):
-                await asyncio.Event().wait()
+                await self.gate.wait()
             yield Chunk("", 60.0)
         finally:
             self.closed += 1
@@ -91,6 +94,10 @@ class FakeTool:
 
 def profile(name: str = "Ana", **changes: object) -> AgentProfile:
     return AgentProfile(**{"name": name, "age": 30, "persona": "Curious.", **changes})  # type: ignore[arg-type]
+
+
+def drafts(live: LiveStatus) -> list[str]:
+    return [act.draft for act in live.acts if act.draft]
 
 
 async def until(condition: Callable[[], object]) -> None:
@@ -121,6 +128,7 @@ def forum(tmp_path) -> Iterator[SimpleNamespace]:
     async def act(agent, **options: bool) -> None:
         now.value += 1
         await built.turn.execute(storage.agents.get(agent.id), **options)
+        built.service.live.acts.clear()  # what the engine does at the end of a turn
 
     yield SimpleNamespace(
         storage=storage,
