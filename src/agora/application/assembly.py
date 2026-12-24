@@ -19,6 +19,7 @@ from agora.application.ports import (
 from agora.application.service import ForumService
 from agora.application.study_forum import StudyForum
 from agora.application.toolbox import ForumSearch, Toolbox
+from agora.application.turn.assembly import Assemblies
 from agora.application.turn.desk import Desk
 from agora.application.turn.energy import Energy
 from agora.application.turn.society import Society
@@ -48,9 +49,12 @@ def assemble(
     desk = Desk(storage, generator, live, toolbox, clock, rng)
     society = Society(desk)
     energy = Energy(desk)
-    turn = TakeTurn(desk, society, energy)
+    assemblies = Assemblies(desk, energy)
+    turn = TakeTurn(desk, society, energy, assemblies)
     study = StudyForum(storage, generator, live, clock)
     interview = Interview(desk)
     engine = ForumEngine(storage, turn, study, interview, live, clock, rng)
-    service = ForumService(desk, society, study, interview, engine, save_points, publisher, model)
+    service = ForumService(
+        desk, society, energy, study, interview, engine, save_points, publisher, model
+    )
     return Forum(engine, service, turn)

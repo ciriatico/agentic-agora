@@ -2,21 +2,23 @@
 
 from collections.abc import Mapping, Sequence
 
-from agora.application.prompts.energy import standing
+from agora.application.prompts.energy import Politics, pot_account, standing
 from agora.application.turn.desk import Desk
 from agora.domain.actions import Action
+from agora.domain.communities import Community
 from agora.domain.energy import (
     ATTENTION,
+    CHAT,
     COST,
     REST,
     SHORT,
-    START,
     SUPPORT,
     EnergyChange,
     Gift,
     Mode,
 )
 from agora.domain.entities import Agent, LifeEventKind
+from agora.domain.policies import with_voice
 
 
 class Energy:
@@ -29,9 +31,31 @@ class Energy:
 
     def standing(self, agent: Agent) -> str:
         """The situation, in words for the agent."""
-        return (
-            standing(self._current(agent.id), self._desk.storage.agents.list()) if self.on else ""
+        if not self.on:
+            return ""
+        storage = self._desk.storage
+        agents, latest = storage.agents.list(), storage.assemblies.latest()
+        wins = [storage.assemblies.win_of(a.id) for a in agents]
+        politics = Politics(
+            gifts=storage.energy.gifts(),
+            current=storage.assemblies.current(),
+            latest=latest,
+            undivided=any(w.assembly_id == latest.id for w in wins if w and latest),
         )
+        return standing(self._current(agent.id), agents, storage.communities.list(), politics)
+
+    def account(self, community: Community) -> str:
+        """The pot of a community, in words for its members."""
+        moves = self._desk.storage.communities.pot_moves(community.id)
+        return pot_account(community, moves) if self.on else ""
+
+    def with_voice(self, communities: Sequence[Community]) -> Sequence[Community]:
+        """Those whose chat somebody can speak in now."""
+        return with_voice(communities) if self.on else communities
+
+    def pay_message(self, community: Community) -> None:
+        if self.on:
+            self._desk.storage.communities.change_pot(community.id, -CHAT)
 
     def needs_allies(self, agent: Agent) -> bool:
         return self.on and self._current(agent.id).energy <= SHORT
@@ -81,14 +105,6 @@ class Energy:
         if before.energy and not after:
             text = self._desk.say("Ran out of energy and cannot post in public.")
             self._desk.record(before, LifeEventKind.ENERGY, text)
-
-    def start_competition(self) -> None:
-        """Everybody enters it with the same."""
-        agents = self._desk.storage.agents
-        before = agents.list()
-        agents.reset_energy(START)
-        for agent in before:
-            self._note(agent.id, agent.energy, START)
 
     def _note(self, agent_id: int, before: int, after: int) -> None:
         if after != before:

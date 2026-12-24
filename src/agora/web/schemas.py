@@ -10,7 +10,7 @@ from agora.application.service import Snapshot
 from agora.application.study_forum import Subject
 from agora.domain.actions import Action
 from agora.domain.communities import CommunityRules, Frequency, Role
-from agora.domain.energy import MOST, Mode
+from agora.domain.energy import MOST, MOST_POT, Mode
 from agora.domain.entities import Agent, AgentProfile, Language, Report, Verbosity
 from agora.domain.workshop import Artifact
 
@@ -97,6 +97,10 @@ class PreferencesIn(BaseModel):
     mode: Mode | None = None
 
 
+class ResetIn(BaseModel):
+    mode: Mode
+
+
 class StudyIn(BaseModel):
     subject: Subject
     subject_id: int | None = None
@@ -148,7 +152,10 @@ def snapshot_out(snapshot: Snapshot) -> dict[str, Any]:
         "community_rules": asdict(preferences.communities),
         "model": snapshot.model,
         "mode": preferences.mode,
+        "started": snapshot.started,
         "max_energy": MOST,
+        "max_pot": MOST_POT,
+        "assembly": asdict(snapshot.assembly) if snapshot.assembly else None,
     }
 
 

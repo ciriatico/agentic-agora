@@ -84,7 +84,51 @@ PORTUGUESE = {
     "Ran out of energy and cannot post in public.": (
         "Ficou sem energia e não pode postar em público."
     ),
+    "putting energy in a pot": "pondo energia num caixa",
+    "handing out the pot of “{community}”": "repartindo o caixa de “{community}”",
+    "Put {amount} in the pot of “{community}”.": "Pôs {amount} no caixa de “{community}”.",
+    "Took {amount} from the pot of “{community}”.": "Tirou {amount} do caixa de “{community}”.",
+    "{boss} gave them {amount} from the pot of “{community}”.": (
+        "Recebeu {amount} do caixa de “{community}”, por decisão de {boss}."
+    ),
+    # The assembly
+    "Assembly": "Assembleia",
+    "Assembly {number}: who gets {prize} of energy?": (
+        "Assembleia {number}: quem fica com {prize} de energia?"
+    ),
+    "There are {prize} of energy for whoever gets the most votes. First everybody speaks, "
+    "then everybody votes, in the open and never for themselves. The winner divides the "
+    "energy at will.": (
+        "Há {prize} de energia para quem tiver mais votos. Primeiro todos falam, depois todos "
+        "votam, às claras e nunca em si mesmos. Quem vencer divide a energia como quiser."
+    ),
+    "Everybody has spoken. The voting starts now.": "Todos falaram. A votação começa agora.",
+    "Votes for {name}.": "Vota em {name}.",
+    "{name} gets {amount} of energy and decides how to divide it.": (
+        "{name} recebe {amount} de energia e decide como dividir."
+    ),
+    "Won {amount} of energy in the assembly, with the votes of {voters}.": (
+        "Ganhou {amount} de energia na assembleia, com os votos de {voters}."
+    ),
+    "Got {amount} of energy from {name}, who won the assembly.": (
+        "Recebeu {amount} de energia de {name}, que venceu a assembleia."
+    ),
+    "Keeps {amount}.": "Fica com {amount}.",
+    "Gives: {list}.": "Dá: {list}.",
+    "Nobody won, and the energy of the assembly is lost.": (
+        "Ninguém venceu, e a energia da assembleia se perdeu."
+    ),
     # Notices in the community chats
+    "{name} put {amount} of energy in the pot.{said}": (
+        "{name} pôs {amount} de energia no caixa.{said}"
+    ),
+    "the pot of “{community}”": "o caixa de “{community}”",
+    "{boss} took {amount} of energy from the pot.{said}": (
+        "{boss} tirou {amount} de energia do caixa.{said}"
+    ),
+    "{boss} gave {name} {amount} of energy from the pot.{said}": (
+        "{boss} deu a {name} {amount} de energia do caixa.{said}"
+    ),
     "{name} founded the community.": "{name} fundou a comunidade.",
     "{name} created the community.": "{name} criou a comunidade.",
     "Made an administrator of “{community}”, created by {host}: {purpose}": (
@@ -134,6 +178,9 @@ PORTUGUESE = {
     "Somebody is already called {name}.": "Já existe alguém chamado {name}.",
     "There is already a goal called {name}.": "Já existe um objetivo chamado {name}.",
     "The goal {name} is disabled.": "O objetivo {name} está desligado.",
+    "The mode is fixed since the first turn. Reset the forum to choose another.": (
+        "O modo é fixo desde o primeiro turno. Resete o fórum para escolher outro."
+    ),
     "{name} has nowhere to post right now.": "{name} não tem onde postar agora.",
     "The text mentions minors, which is not allowed on this forum.": (
         "O texto menciona menores, o que não é permitido neste fórum."

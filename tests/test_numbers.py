@@ -118,14 +118,6 @@ async def test_energy_and_gifts_are_recorded(forum):
     assert not forum.storage.energy.changes() and not forum.storage.energy.gifts()
 
 
-def test_entering_the_competition_is_a_change_only_for_who_had_another_energy(forum):
-    ana, _ = forum.add("Ana"), forum.add("Bia")
-    forum.storage.agents.change_energy(ana.id, 2)
-    forum.service.set_mode(Mode.COMPETITIVE)
-    [change] = forum.storage.energy.changes()
-    assert (change.agent_id, change.before, change.after) == (ana.id, START + 2, START)
-
-
 def test_the_latest_hours_count_back_from_the_latest_event(forum):
     ana, bia = forum.add("Ana"), forum.add("Bia")
     forum.storage.topics.add("T", Post("Ana", "Old", 0, ana.id), TopicKind.DISCUSSION)

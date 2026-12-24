@@ -1,29 +1,15 @@
-/** What can be counted about the forum, in four parts. Drawn by hand: no chart library is needed. */
+/** What can be counted about the forum, in five parts. Drawn by hand: no chart library is needed. */
 import { button, el, formatTime, plural } from './dom.js'
 import { t } from './i18n.js'
 import { period } from './kinds.js'
+import { networkView } from './network.js'
+import { agentLink, asTable, muted, nameOf, part, shape, table, tile, tiles } from './pieces.js'
 import { select, store } from './store.js'
 
 const PERIODS = [[1, 'Latest hour'], [24, 'Latest 24 hours'], [0, 'Everything']]
 const DAY = 86400
-const SVG = 'http://www.w3.org/2000/svg'
 
 const percent = value => `${Math.round(value * 100)}%`
-const nameOf = id => store.forum.agents.find(agent => agent.id === id)?.name ?? ''
-const muted = (...children) => el('p', { class: 'muted' }, ...children)
-const part = (title, ...children) => el('section', { class: 'part' }, el('h3', {}, title), ...children)
-const agentLink = (id, name) => (nameOf(id) ? button(`number-agent-${id}`, name, () => select('agent', id), { class: 'name' }) : name)
-
-const tile = (value, label) => el('div', { class: 'tile' }, el('b', {}, String(value)), el('span', { class: 'muted' }, label))
-const tiles = (...items) => el('div', { class: 'tiles' }, ...items)
-
-const table = (heads, rows) => el('table', {},
-  el('thead', {}, el('tr', {}, ...heads.map(head => el('th', { scope: 'col' }, head)))),
-  el('tbody', {}, ...rows.map(([first, ...rest]) => el('tr', {}, el('th', { scope: 'row' }, first), ...rest.map(cell => el('td', {}, cell))))))
-
-/** The same numbers of a chart, for whoever cannot see or hover it. */
-const asTable = (heads, rows) => el('details', {}, el('summary', { class: 'muted' }, t('See as a table')), table(heads, rows))
-
 /** Without the day when everything fits in one. */
 function timeLabel(at, start, end) {
   const date = new Date(at * 1000)
@@ -80,12 +66,6 @@ function movement(numbers) {
   ]
 }
 
-function shape(tag, attributes) {
-  const node = document.createElementNS(SVG, tag)
-  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value)
-  return node
-}
-
 /** A line over time, stretched to its box. `points` are [when, how high from 0 to 1, what to say there]. */
 function plot(points, start, end, steps = false) {
   const x = at => (end > start ? ((at - start) / (end - start)) * 100 : 0)
@@ -120,16 +100,13 @@ const alliance = ({ one, other, given, returned }) => [
 
 function energy(numbers) {
   const { energy: lines, energy_since: since, alliances, end } = numbers
-  if (store.forum.mode !== 'competitive' && !since && !alliances.length) {
-    return [muted(t('Energy only counts in the competitive mode, which you turn on in Settings.'))]
-  }
   const most = store.forum.max_energy
   const start = Math.max(numbers.start, since ?? end)
   const mutual = alliances.filter(({ returned }) => returned).length
   const ranked = [...lines].sort((a, b) => b.now - a.now)
   return [
     tiles(tile(lines.filter(line => line.now === 0).length, t('without any energy now')),
-      tile(alliances.reduce((sum, { given, returned }) => sum + given + returned, 0), t('times somebody gave energy')),
+      tile(alliances.reduce((sum, { given, returned }) => sum + given + returned, 0), t('of energy given')),
       tile(mutual, t('pairs that gave to each other'))),
     part(t('Energy of each one'),
       since ? muted(t('From 0 to {most}. Recorded since {time}.', { most, time: formatTime(since) })) : muted(t('The lines appear as soon as the energy of somebody changes.')),
@@ -139,19 +116,20 @@ function energy(numbers) {
         el('span', { class: line.now ? 'value' : 'value none' }, String(line.now))))),
       since && axis(start, end)),
     part(t('Who gave energy to whom'),
-      alliances.length ? table([t('Agents'), t('Times')], alliances.map(alliance)) : muted(t('Nobody has given energy to anybody.')),
+      alliances.length ? table([t('Agents'), t('Energy')], alliances.map(alliance)) : muted(t('Nobody has given energy to anybody.')),
       alliances.length > 0 && !mutual && muted(t('So far nobody has given back. An alliance would show as ⇄.'))),
   ]
 }
 
 function communities({ communities: items, without_community: without, accepted, declined, pending }) {
+  const competitive = store.forum.mode === 'competitive'
   return [
     tiles(tile(items.length, t('Communities')), tile(without.length, t('agents without any')),
       tile(accepted + declined ? t('{accepted} of {answered}', { accepted, answered: accepted + declined }) : '–', t('invitations accepted'))),
     part(t('Activity'), items.length
-      ? table([t('Community'), t('Members'), t('Messages'), t('Latest')], items.map(item => [
+      ? table([t('Community'), t('Members'), t('Messages'), ...(competitive ? [t('Pot')] : []), t('Latest')], items.map(item => [
         button(`number-community-${item.id}`, item.name, () => select('community', item.id), { class: 'name' }),
-        item.members, item.messages, item.last_message_at ? formatTime(item.last_message_at) : t('never')]))
+        item.members, item.messages, ...(competitive ? [item.pot] : []), item.last_message_at ? formatTime(item.last_message_at) : t('never')]))
       : muted(t('No communities now.')),
     pending > 0 && muted(t('Invitations waiting for an answer: {pending}', { pending }))),
     part(t('Without a community'), without.length ? el('p', {}, without.join(', ')) : muted(t('Everybody belongs to one.'))),
@@ -181,7 +159,7 @@ function voices({ voices: found, start, end }) {
   ]
 }
 
-const VIEWS = { movement, energy, communities, voices }
+const VIEWS = { movement, energy, network: networkView, communities, voices }
 
 const periodPicker = id => el('div', { class: 'periods', role: 'group', 'aria-label': t('Period') },
   ...PERIODS.map(([hours, label]) => button(`period-${hours}`, t(label), () => {

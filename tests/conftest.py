@@ -128,6 +128,7 @@ def forum(tmp_path) -> Iterator[SimpleNamespace]:
         tool=tool,
         live=built.service.live,
         engine=built.engine,
+        turn=built.turn,
         service=built.service,
         now=now,
         desk=built.service._desk,

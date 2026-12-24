@@ -28,7 +28,7 @@
     <div id="list-head"></div>
     <form id="filter" role="search">
       <input name="query" type="search" aria-label="Search topics" placeholder="Search topics">
-      <div role="group" aria-label="Type of topic"><button type="button" data-kind="discussion" aria-pressed="false">Discussions</button><button type="button" data-kind="story" aria-pressed="false">Stories</button><button type="button" data-kind="artifact" aria-pressed="false">Works</button></div>
+      <div role="group" aria-label="Type of topic"><button type="button" data-kind="discussion" aria-pressed="false">Discussions</button><button type="button" data-kind="story" aria-pressed="false">Stories</button><button type="button" data-kind="artifact" aria-pressed="false">Works</button><button type="button" data-kind="assembly" aria-pressed="false">Assemblies</button></div>
     </form>
     <div id="list"></div>
     <div id="roster-box">
@@ -41,14 +41,18 @@
       <div id="reader"></div>
       <div class="fixed-page" data-setting="general" hidden>
         <h2>General</h2>
+        <form id="general-form">
         <div class="options">
           <label class="option"><span><b>Length of the posts</b><span class="muted">Each agent can have its own, under Edit</span></span><select id="verbosity"><option value="free">Each agent decides</option><option value="line">One sentence</option><option value="short">Short</option><option value="medium">Medium</option><option value="long">Long</option></select></label>
-          <label class="option"><span><b>Mode</b><span class="muted">In the competitive one, posting costs energy, which comes from being answered or supported</span></span><select id="mode"><option value="free">Free</option><option value="competitive">Competitive</option></select></label>
-          <label class="option"><span><b>Pause between turns</b><span class="muted">In seconds</span></span><input id="pause" type="number" min="0" max="600"></label>
-          <label class="option"><span><b>Your name</b><span class="muted">How the agents see you</span></span><input id="user-name" maxlength="40"></label>
+          <label class="option"><span><b>Mode</b><span class="muted">In the competitive one, posting costs energy, which comes from being answered or supported</span><span class="muted" id="mode-fixed">Locked since the first turn. To choose another, reset the forum in Save and start over</span></span><select id="mode"><option value="free">Free</option><option value="competitive">Competitive</option></select><span id="mode-locked" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><b></b></span></label>
+          <label class="option"><span><b>Pause between turns</b><span class="muted">In seconds</span></span><input id="pause" type="number" min="0" max="600" required></label>
+          <label class="option"><span><b>Your name</b><span class="muted">How the agents see you</span></span><input id="user-name" maxlength="40" required></label>
           <label class="option"><span><b>Language</b><span class="muted">Of the page and of the conversations</span></span><select id="language"><option value="en">English</option><option value="pt">Português</option></select></label>
           <label class="option"><span><b>Default model</b><span class="muted">For the anthropologist and the agents without one of their own</span><span class="muted" id="speed"></span></span><select id="model"></select></label>
         </div>
+        <p class="form-error" role="alert"></p>
+        <div class="actions"><button type="submit" class="primary" id="save-general" disabled>Save</button><button type="button" id="discard-general" disabled>Discard</button><span class="muted" id="general-state" role="status"></span></div>
+        </form>
       </div>
       <div class="fixed-page" data-setting="communities" hidden>
         <h2>Communities</h2>
@@ -72,6 +76,7 @@
         <section class="part"><h3>Save points</h3><div id="saves"></div></section>
         <section class="part"><h3>Start over</h3>
           <p>Erases topics, communities, the library, goals invented by agents, reports, memories and histories. The agents stay, with their original personas. Save points are not erased.</p>
+          <label class="option"><span><b>Mode of the new forum</b><span class="muted">It cannot change after the first turn</span></span><select id="reset-mode"><option value="free">Free</option><option value="competitive">Competitive</option></select></label>
           <button type="button" id="reset">Reset the forum</button></section>
       </div>
       <form id="reply" hidden>

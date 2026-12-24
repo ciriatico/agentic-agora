@@ -12,12 +12,36 @@ export const SCREENS = {
 }
 
 const NUMBERS = [
-  { id: 'movement', label: 'Movement' }, { id: 'energy', label: 'Energy' },
-  { id: 'communities', label: 'Communities' }, { id: 'voices', label: 'Voices' },
+  { id: 'movement', label: 'Movement' }, { id: 'energy', label: 'Energy', competitive: true },
+  { id: 'network', label: 'Network' }, { id: 'communities', label: 'Communities' }, { id: 'voices', label: 'Voices' },
 ]
 
 /** How far back the numbers go, in hours. Zero is everything. */
 export const period = { hours: 0 }
+
+/** A free forum has no energy, assemblies or pots, and so nothing on the page speaks of them. */
+const inMode = (items, { mode }) => items.filter(item => !item.competitive || mode === 'competitive')
+
+/** The kinds of contact the network can count, by the names the server uses. */
+const TIES = [
+  { id: 'reply', label: 'Replies' }, { id: 'chat', label: 'Chat' }, { id: 'mention', label: 'Mentions' },
+  { id: 'energy', label: 'Energy given', competitive: true }, { id: 'vote', label: 'Votes', competitive: true },
+]
+const DEFAULT_TIES = ['reply', 'chat']
+let chosen = DEFAULT_TIES
+export const tiesOf = forum => inMode(TIES, forum)
+
+/** At least one, always. Going back to a free forum leaves out those of the competitive one. */
+export function chosenTies(forum) {
+  const ids = tiesOf(forum).map(tie => tie.id).filter(id => chosen.includes(id))
+  return ids.length ? ids : DEFAULT_TIES
+}
+
+export function toggleTie(id, forum) {
+  const ids = chosenTies(forum)
+  chosen = ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id]
+  if (!chosen.length) chosen = ids
+}
 
 /** They change with every turn and with whatever the user does. */
 const activityOf = (_, { topics, communities, agents }) => JSON.stringify([
@@ -51,7 +75,7 @@ export const KINDS = {
   interview: { screen: 'agents', items: forum => forum.agents, key: 'id', load: api.interview, size: agent => agent.interview_count, grows: true },
   goal: { screen: 'agents', items: forum => forum.goals, key: 'id', load: immediate, size: () => 1 },
   report: { screen: 'anthropologist', items: forum => forum.reports, key: 'id', load: api.report, size: () => 1 },
-  number: { screen: 'numbers', items: () => NUMBERS, key: 'id', load: () => api.numbers(period.hours), size: activityOf },
+  number: { screen: 'numbers', items: forum => inMode(NUMBERS, forum), key: 'id', load: (id, forum) => (id === 'network' ? api.network(period.hours, chosenTies(forum)) : api.numbers(period.hours)), size: activityOf },
   setting: { screen: 'settings', items: () => SETTINGS, key: 'id', load: immediate, size: () => 1 },
   tool: { screen: 'settings', items: forum => forum.tools, key: 'name', load: api.toolUses, size: usesOf },
 }
@@ -74,6 +98,8 @@ export const WISHES = {
   found_community: 'found a community',
   invite: 'invite somebody',
   rule: 'use its power in a community',
+  fund_community: 'put energy in a pot',
+  hand_out_pot: 'hand out the pot',
   leave_community: 'leave a community',
   create_person: 'invent a person',
   change_goal: 'change goals',

@@ -5,6 +5,7 @@ from agora.application.ports import ModelError
 from agora.application.prompts import collaboration as prompts
 from agora.application.prompts.common import Writing, parse_writing
 from agora.application.turn.desk import Desk
+from agora.application.turn.energy import Energy
 from agora.domain.communities import Community, JointWork, Message
 from agora.domain.entities import Agent, LifeEventKind, NotFoundError, Post, TopicKind
 from agora.domain.policies import writable_together
@@ -12,18 +13,22 @@ from agora.domain.workshop import Artifact
 
 
 class Collaboration:
-    def __init__(self, desk: Desk) -> None:
+    def __init__(self, desk: Desk, energy: Energy) -> None:
         self._desk = desk
+        self._energy = energy
 
     async def write(self, agent: Agent) -> None:
         """Adds a part to a work under way or, if there is none, starts one."""
-        options = writable_together(agent, self._desk.storage.communities.list())
+        options = writable_together(
+            agent, self._energy.with_voice(self._desk.storage.communities.list())
+        )
         under_way = [c for c in options if c.work]
         community = self._desk.rng.choice(under_way or options)
         if community.work:
             await self._continue(agent, community, community.work)
         else:
             await self._start(agent, community)
+        self._energy.pay_message(community)
         self._desk.live.saved()
 
     async def _start(self, agent: Agent, community: Community) -> None:
