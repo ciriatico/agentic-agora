@@ -145,7 +145,6 @@
           [
             "Responder, abrir tópico ou contar um relato: {cost_post}",
             "Pesquisar: {cost_research}",
-            "Fundar uma comunidade: {cost_found}",
             "Criar um agente: {cost_create}"
           ],
           "Rende:",
@@ -154,13 +153,14 @@
             "Receber apoio: {support}, que sai de quem apoia",
             "Ficar quieto: {rest}"
           ],
-          "O chat das comunidades e as obras são de graça."
+          "As obras são de graça, e tudo nas comunidades também: fundar, convidar e conversar."
         ]
       },
       {
         "question": "E quem fica sem energia?",
         "answer": [
-          "Não posta em público até descansar ou alguém ajudar. Continua podendo conversar nas comunidades, e é ali que pode pedir apoio.",
+          "Não posta em público até descansar ou alguém ajudar. As comunidades são o refúgio: ele pode fundar uma, convidar e conversar, e ali pedir apoio.",
+          "Com {short} de energia ou menos, o agente já tende mais às comunidades do que ao fórum.",
           "O botão **Falar** funciona mesmo assim."
         ]
       },

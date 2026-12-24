@@ -20,7 +20,7 @@ class CommunityRules:
     """The limits agents live under. The user can change them, and is not bound by them."""
 
     founding: Frequency = Frequency.SOMETIMES
-    acts_before_founding: int = 4  # posts and messages of its own
+    acts_before_founding: int = 2  # posts and messages of its own
     max_communities: int = 5
     communities_per_agent: int = 3
     max_members: int = 8

@@ -15,19 +15,22 @@ START = 5
 MOST = 10
 
 # A post costs more than it yields to whoever is answered: otherwise there would be plenty for all.
-# Private chats and works cost nothing, so that whoever has run out can still look for allies.
+# Communities and works cost nothing: a community is the refuge of whoever has run out.
 COST: Mapping[Action, int] = {
     Action.REPLY: 2,
     Action.RESEARCH: 1,
     Action.DISCUSS: 2,
     Action.STORY: 2,
-    Action.FOUND: 3,
     Action.CREATE: 4,
 }
 
 REST = 1  # for staying quiet
 ATTENTION = 1  # for being answered
 SUPPORT = 1  # goes from whoever supports to whoever is supported
+
+SHORT = 3  # with this or less, a post leaves almost nothing
+SEEKS_ALLIES = frozenset({Action.TALK, Action.FOUND, Action.INVITE})
+NEED = 2  # how much more an agent that is short leans to them
 
 
 def affordable(actions: Iterable[Action], energy: int) -> frozenset[Action]:

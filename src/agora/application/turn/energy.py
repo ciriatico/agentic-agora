@@ -5,7 +5,7 @@ from collections.abc import Mapping, Sequence
 from agora.application.prompts.energy import standing
 from agora.application.turn.desk import Desk
 from agora.domain.actions import Action
-from agora.domain.energy import ATTENTION, COST, REST, SUPPORT, Mode
+from agora.domain.energy import ATTENTION, COST, REST, SHORT, SUPPORT, Mode
 from agora.domain.entities import Agent, LifeEventKind
 
 
@@ -22,6 +22,9 @@ class Energy:
         return (
             standing(self._current(agent.id), self._desk.storage.agents.list()) if self.on else ""
         )
+
+    def needs_allies(self, agent: Agent) -> bool:
+        return self.on and self._current(agent.id).energy <= SHORT
 
     def spend(self, agent: Agent, action: Action) -> None:
         change = REST if action is Action.PASS else -COST.get(action, 0)

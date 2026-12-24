@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from agora.domain.actions import Action
 from agora.domain.communities import Community, CommunityRules, Frequency, power_moves
-from agora.domain.energy import affordable
+from agora.domain.energy import NEED, SEEKS_ALLIES, affordable
 from agora.domain.entities import Agent, Topic
 from agora.domain.goals import Goal
 
@@ -163,14 +163,18 @@ def draw_action(
     rng: random.Random,
     goal: Goal | None = None,
     founding: Frequency = Frequency.SOMETIMES,
+    *,
+    needs_allies: bool = False,
 ) -> Action:
-    """Draws among the wishes, in proportion to their strength and with a push from the goal."""
+    """Draws among the wishes, in proportion to their strength, with a push from goal and need."""
     favored = goal.favors if goal else frozenset()
 
     def weight(action: Action) -> float:
         desire = desires.get(action, 0) * ACTION_WEIGHT.get(action, 1.0)
         if action in {Action.FOUND, Action.INVITE}:
             desire *= FOUNDING_WEIGHT.get(founding, 1.0)
+        if needs_allies and action in SEEKS_ALLIES:
+            desire *= NEED
         return max(desire, GOAL_DESIRE) * GOAL_WEIGHT if action in favored else desire
 
     actions = sorted(allowed)

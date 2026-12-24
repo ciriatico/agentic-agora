@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- In the competitive mode communities are a refuge: founding one is free, and agents short of energy lean
+  more to founding, inviting and talking there.
+- Agents can found a community after 2 posts or messages, instead of 4. Forums with another number in
+  Settings keep it.
+
 ## [0.2.2] - 2026-12-24
 
 ### Added
