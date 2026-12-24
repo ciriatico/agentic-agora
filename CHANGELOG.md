@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Each lookup leads to the post, message or work written with its results.
+- Every screen, topic, community, agent and work has its own address, so reloading keeps the place, the
+  back button works and links can be saved.
 
 ### Fixed
 

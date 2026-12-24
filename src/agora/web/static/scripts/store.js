@@ -10,6 +10,7 @@ export const store = {
   selected: null, // { kind: a key of KINDS, id: the item's or DRAFT, part: the post or message to go to }
   content: null, // what is inside the selected item; null while loading
   connected: true,
+  following: false, // whether the selection is changing because of the forum, not of the user
   backstage: localStorage.getItem('backstage') !== 'hidden', // whether private thoughts show
 }
 let loadedSize = null // size of the item when its content was requested
@@ -111,6 +112,12 @@ async function load(change = 'forum') {
 
 function followForum() {
   if (awaited && exists(awaited.kind, awaited.id)) return select(awaited.kind, awaited.id)
+  store.following = true
+  try { keepSelection() } finally { store.following = false }
+}
+
+/** Leaves what no longer exists for something that does, and brings what has changed. */
+function keepSelection() {
   const { selected } = store
   if (selected?.id === DRAFT && !isDraftSelected()) {
     // The draft was published (it is the newest in the list) or canceled.
@@ -127,12 +134,15 @@ function followForum() {
   if (item && sizeOf(store.selected.kind, item) !== loadedSize) load()
 }
 
-export function connect() {
+/** `openFirst` chooses what to show at the start and returns whether it did. */
+export function connect(openFirst) {
   const source = new EventSource('/api/events')
   source.addEventListener('forum', event => {
+    const first = !store.forum
     store.forum = JSON.parse(event.data)
     setLanguage(store.forum.language)
     store.connected = true
+    if (first && openFirst()) return
     followForum()
   })
   source.addEventListener('live', event => {
@@ -147,6 +157,6 @@ export function connect() {
     store.connected = false
     if (store.forum) changed('forum')
     // If the server answered with an error the browser gives up, so try again from here.
-    if (source.readyState === EventSource.CLOSED) setTimeout(connect, 3000)
+    if (source.readyState === EventSource.CLOSED) setTimeout(connect, 3000, openFirst)
   })
 }
