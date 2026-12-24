@@ -410,7 +410,7 @@ export const PORTUGUESE = {
   'No clear groups: everybody deals with everybody in much the same way.': 'Sem grupos claros: todos lidam com todos mais ou menos igual.',
   'Who': 'Quem',
   'To whom': 'Para quem',
-  'Fixed since the first turn. To choose another, reset the forum': 'Fixo desde o primeiro turno. Para escolher outro, resete o fórum',
+  'Locked since the first turn. To choose another, reset the forum in Save and start over': 'Travado desde o primeiro turno. Para escolher outro, resete o fórum em Salvar e recomeçar',
   'Mode of the new forum': 'Modo do novo fórum',
   'It cannot change after the first turn': 'Não muda depois do primeiro turno',
 }

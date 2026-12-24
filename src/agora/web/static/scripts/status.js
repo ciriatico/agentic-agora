@@ -100,8 +100,11 @@ export function renderStatus() {
 
   showValue('#verbosity', store.forum.verbosity)
   showValue('#mode', store.forum.mode)
-  $('#mode').disabled = store.forum.started
-  $('#mode-fixed').hidden = !store.forum.started
+  // Once locked it is no longer a field, only what the mode is.
+  const { started } = store.forum
+  $('#mode').hidden = started
+  $('#mode-locked').hidden = $('#mode-fixed').hidden = !started
+  $('#mode-locked b').textContent = $('#mode').selectedOptions[0].textContent
   showValue('#language', store.forum.language)
   showValue('#pause', store.forum.pause_seconds)
   showValue('#user-name', store.forum.user_name)
