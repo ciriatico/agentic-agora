@@ -2,12 +2,13 @@
 import { api, attempt } from './api.js'
 import { $, button, el, formatTime, plural, render } from './dom.js'
 import { t } from './i18n.js'
+import { show } from './store.js'
 
 function saveRow(point) {
   const restore = async () => {
     if (!confirm(t('Take the forum back to “{name}”? What is there now is kept as another save point first.', point))) return
     await api.restore(point.id)
-    $('#saves-dialog').close()
+    show('topic')
   }
   const remove = async () => {
     if (!confirm(t('Delete the save point “{name}”? It cannot be recovered.', point))) return
@@ -21,20 +22,14 @@ function saveRow(point) {
     button(`delete-save-${point.id}`, t('Delete'), () => attempt(remove())))
 }
 
-async function renderSaves() {
+export async function renderSaves() {
   const points = await api.saves()
   render($('#saves'), ...points.map(saveRow), !points.length && el('p', { class: 'muted' }, t('None yet.')))
 }
 
 export function setupSaves() {
-  const dialog = $('#saves-dialog')
   const form = $('#save-form')
   const error = $('.form-error', form)
-  $('#open-saves').addEventListener('click', async () => {
-    error.textContent = ''
-    dialog.showModal()
-    await attempt(renderSaves())
-  })
   form.addEventListener('submit', async event => {
     event.preventDefault()
     try {
@@ -48,7 +43,7 @@ export function setupSaves() {
   })
   $('#reset').addEventListener('click', async () => {
     if (!confirm(t('Reset the forum? Whatever is not in a save point is lost.'))) return
-    await attempt(api.startOver())
-    dialog.close()
+    try { await api.startOver() } catch (failure) { return alert(failure.message) }
+    show('topic')
   })
 }

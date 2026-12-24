@@ -1,6 +1,6 @@
 """Use case: an agent has the floor, decides what to do and does it."""
 
-from agora.application.live import Phase
+from agora.application.live import Draw, Phase
 from agora.application.prompts import turn as prompts
 from agora.application.prompts.turn import Decision, View
 from agora.application.turn.desk import Desk
@@ -68,11 +68,22 @@ class TakeTurn:
         decision = await self._decide(agent, goal, allowed, choose_length=free)
         length = decision.length if free else verbosity
 
-        action = draw_action(decision.desires, allowed, desk.rng, goal)
+        action = self._draw(agent, goal, decision, allowed)
         if action is Action.RESEARCH:
             await self._workshop.research(agent, goal)
-            action = draw_action(decision.desires, allowed & USES_RESEARCH, desk.rng, goal)
+            action = self._draw(agent, goal, decision, allowed & USES_RESEARCH)
         await self._perform(agent, action, decision, length)
+
+    def _draw(
+        self, agent: Agent, goal: Goal | None, decision: Decision, allowed: frozenset[Action]
+    ) -> Action:
+        desires = decision.desires
+        drawn = draw_action(desires, allowed, self._desk.rng, goal)
+        wishes = sorted((a for a in desires if desires[a] > 0), key=lambda a: -desires[a])
+        if drawn not in wishes:  # the goal, or the lack of choice, can bring something else
+            wishes.append(drawn)
+        self._desk.live.show_draw(Draw(agent.id, [a.value for a in wishes], drawn.value))
+        return drawn
 
     async def _decide(
         self,

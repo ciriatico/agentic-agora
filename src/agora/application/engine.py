@@ -86,6 +86,7 @@ class ForumEngine:
     def stop(self) -> None:
         """Pauses the forum and discards everything under way or queued."""
         self._live.status.queue.clear()
+        self._live.show_draw(None)
         self.cancel_studies()
         self._cancel_turn()
         self.set_running(False)
