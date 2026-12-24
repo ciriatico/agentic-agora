@@ -20,6 +20,7 @@ from agora.application.service import ForumService
 from agora.application.study_forum import StudyForum
 from agora.application.toolbox import ForumSearch, Toolbox
 from agora.application.turn.desk import Desk
+from agora.application.turn.energy import Energy
 from agora.application.turn.society import Society
 from agora.application.turn.take_turn import TakeTurn
 
@@ -46,7 +47,8 @@ def assemble(
     toolbox = Toolbox([ForumSearch(storage), *tools], storage)
     desk = Desk(storage, generator, live, toolbox, clock, rng)
     society = Society(desk)
-    turn = TakeTurn(desk, society)
+    energy = Energy(desk)
+    turn = TakeTurn(desk, society, energy)
     study = StudyForum(storage, generator, live, clock)
     interview = Interview(desk)
     engine = ForumEngine(storage, turn, study, interview, live, clock, rng)

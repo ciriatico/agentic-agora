@@ -87,6 +87,7 @@ class View:
     artifacts: Sequence[Artifact]
     goal: Goal | None
     project: Project | None
+    standing: str = ""  # its energy, when the forum is competitive
 
 
 @dataclass(frozen=True)
@@ -156,14 +157,17 @@ def reply_prompt(
     research: ToolUse | None,
     verbosity: Verbosity,
     rng: random.Random,
+    *,
+    standing: str = "",
+    supportable: Sequence[str] = (),
 ) -> Prompt:
     user = f"""\
-{findings(research)}{transcript(agent, topic.title, posts, POSTS_IN_CONTEXT)}
+{findings(research)}{_section(standing)}{transcript(agent, topic.title, posts, POSTS_IN_CONTEXT)}
 
 ---
 Reply to the topic. {rng.choice(REPLY_STYLES)} Do not repeat what has been said or start like the \
 other posts, and do not take your length from them."""
-    return writing_prompt(agent, user, LENGTHS[verbosity])
+    return writing_prompt(agent, user, LENGTHS[verbosity], supportable=supportable)
 
 
 def discussion_prompt(
@@ -194,10 +198,13 @@ def message_prompt(
     messages: Sequence[Message],
     research: ToolUse | None,
     verbosity: Verbosity,
+    *,
+    standing: str = "",
+    supportable: Sequence[str] = (),
 ) -> Prompt:
     members = ", ".join(m.name for m in community.members)
     user = f"""\
-{findings(research)}{chat(agent, community.name, messages, MESSAGES_IN_CONTEXT)}
+{findings(research)}{_section(standing)}{chat(agent, community.name, messages, MESSAGES_IN_CONTEXT)}
 
 ---
 Purpose: {community.purpose}
@@ -205,7 +212,11 @@ Members: {members}. Only they can read this chat.
 
 Write in the chat. Here you can say what you would not say in public: plans, secrets, gossip, \
 alliances, desires. Address somebody by name if you like."""
-    return writing_prompt(agent, user, LENGTHS[verbosity])
+    return writing_prompt(agent, user, LENGTHS[verbosity], supportable=supportable)
+
+
+def _section(text: str) -> str:
+    return f"{text}\n\n---\n" if text else ""
 
 
 def _one_step_longer(verbosity: Verbosity) -> Verbosity:
@@ -245,6 +256,7 @@ def _describe(agent: Agent, view: View) -> str:
         ("What you are writing", writing),
         ("Your goal on the forum", [goal]),
     ]
-    return "\n\n".join(
+    standing = f"{view.standing}\n\n" if view.standing else ""
+    return standing + "\n\n".join(
         f"{title}:\n" + "\n".join(f"- {line}" for line in lines) for title, lines in parts if lines
     )

@@ -79,6 +79,11 @@ PORTUGUESE = {
         "Entregou o comando de “{community}” a {target}."
     ),
     " Said: “{speech}”": " Disse: “{speech}”",
+    "Gave energy to {name}.": "Deu energia a {name}.",
+    "Got energy from {name}.": "Recebeu energia de {name}.",
+    "Ran out of energy and cannot post in public.": (
+        "Ficou sem energia e não pode postar em público."
+    ),
     # Notices in the community chats
     "{name} founded the community.": "{name} fundou a comunidade.",
     "{name} created the community.": "{name} criou a comunidade.",

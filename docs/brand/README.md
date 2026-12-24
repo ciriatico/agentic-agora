@@ -51,6 +51,10 @@ Paint with the tokens at the top of
 | `--connector` | `#17805F` | `#B9F227` | The line from one voice to the next |
 | `--tension` | `#B81E5E` | `#FF8DB8` | Pink as text |
 
+In the **competitive mode** the page turns red: `[data-mode=competitive]`, in the same file, gives the
+tokens other values, and pine becomes wine (`#5C1420`), also behind the faces. The main button on the dark side
+turns coral (`#FF9B85`), so that lime is still only for whoever has the floor. The logo never changes.
+
 If everything is lime, nobody is speaking. Pink is not an error color: errors use weight instead.
 
 ## Two sides

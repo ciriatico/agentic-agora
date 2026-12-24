@@ -95,6 +95,11 @@ def test_preferences(client):
     assert client.patch("/api/preferences", json={"pause_seconds": -1}).status_code == 422
 
 
+def test_the_mode_only_takes_known_values(client):
+    assert client.patch("/api/preferences", json={"mode": "competitive"}).status_code == 204
+    assert client.patch("/api/preferences", json={"mode": "other"}).status_code == 422
+
+
 def test_goals_communities_and_library(client):
     goal = {"name": "Cupid", "description": "Match couples.", "favors": ["chat"]}
     goal_id = client.post("/api/goals", json=goal).json()["id"]

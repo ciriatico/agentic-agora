@@ -22,8 +22,10 @@ export function render(container, ...children) {
 }
 
 /** A face stands for an agent, never for a person: whoever is not an agent gets an initial. */
-export const face = expression =>
-  el('img', { class: 'avatar', src: `/brand/faces/${expression}.svg`, alt: '', width: 36, height: 36 })
+export function face(expression) {
+  const color = document.documentElement.dataset.mode === 'competitive' ? '#competitive' : '' // see the SVG
+  return el('img', { class: 'avatar', src: `/brand/faces/${expression}.svg${color}`, alt: '', width: 36, height: 36 })
+}
 
 export const avatar = (name, agentId, expression = 'listening') => (agentId
   ? face(expression)

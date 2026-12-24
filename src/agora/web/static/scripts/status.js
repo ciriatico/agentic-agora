@@ -42,6 +42,10 @@ export function describeAgent(agent) {
   return live.running ? t('Waiting its turn') : t('Paused')
 }
 
+/** Only counts when the forum is competitive. */
+export const describeEnergy = agent =>
+  (store.forum.mode === 'competitive' ? ` · ${t('energy {energy}', agent)}` : '')
+
 /** Which face an agent wears now. Lime and a tail are only for the one who has the floor. */
 export function expressionOf(agent) {
   const { live } = store.forum
@@ -66,8 +70,16 @@ function showValue(selector, value) {
   if (document.activeElement !== $(selector)) $(selector).value = value
 }
 
+/** The whole page changes color with the mode, and the header names it. */
+function showMode(mode) {
+  document.documentElement.dataset.mode = mode
+  $('#open-mode span').textContent = mode === 'competitive' ? t('Competitive mode') : t('Free mode')
+  $('#open-mode').title = t('Change the mode')
+}
+
 export function renderStatus() {
-  const { live, model } = store.forum
+  const { live, model, mode } = store.forum
+  showMode(mode) // first: the faces take its color
   if (document.activeElement !== $('#model')) fillModels($('#model'), model)
   const who = live.study_title ? t('Anthropologist') : agentById(live.agent_id)?.name
   if (live.phase && who) {
@@ -86,6 +98,7 @@ export function renderStatus() {
   }
 
   showValue('#verbosity', store.forum.verbosity)
+  showValue('#mode', store.forum.mode)
   showValue('#language', store.forum.language)
   showValue('#pause', store.forum.pause_seconds)
   showValue('#user-name', store.forum.user_name)
@@ -118,7 +131,9 @@ function saveRules() {
 export function setupStatus() {
   $('#community-rules').addEventListener('change', saveRules)
   $('#toggle').addEventListener('click', () => store.forum && attempt(api.setRunning(!store.forum.live.running)))
+  $('#open-mode').addEventListener('click', () => store.forum && select('setting', 'general'))
   $('#verbosity').addEventListener('change', event => attempt(api.setPreferences({ verbosity: event.target.value })))
+  $('#mode').addEventListener('change', event => attempt(api.setPreferences({ mode: event.target.value })))
   $('#language').addEventListener('change', event => attempt(api.setPreferences({ language: event.target.value })))
   $('#model').addEventListener('change', event => {
     event.target.blur()

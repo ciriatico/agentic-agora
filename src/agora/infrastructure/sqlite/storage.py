@@ -5,6 +5,7 @@ Queries are synchronous on purpose: the database is small and local, and each ta
 
 import sqlite3
 
+from agora.domain.energy import START
 from agora.domain.entities import LifeEventKind
 from agora.infrastructure.sqlite.agents import SqliteAgents
 from agora.infrastructure.sqlite.communities import SqliteCommunities
@@ -44,10 +45,11 @@ class SqliteStorage:
         with self._db:
             # Back to the last persona that was not the agent's own doing.
             self._db.execute(
-                "UPDATE agents SET memory = '', last_turn_at = NULL, persona = COALESCE("
+                "UPDATE agents SET memory = '', last_turn_at = NULL, energy = ?, "
+                "persona = COALESCE("
                 "(SELECT persona FROM life_events WHERE agent_id = agents.id AND kind IN (?, ?) "
                 "ORDER BY id DESC LIMIT 1), persona)",
-                (LifeEventKind.BIRTH, LifeEventKind.EDIT),
+                (START, LifeEventKind.BIRTH, LifeEventKind.EDIT),
             )
             for table in HAPPENINGS:
                 self._db.execute(f"DELETE FROM {table}")

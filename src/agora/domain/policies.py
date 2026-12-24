@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from agora.domain.actions import Action
 from agora.domain.communities import Community, CommunityRules, Frequency, power_moves
+from agora.domain.energy import affordable
 from agora.domain.entities import Agent, Topic
 from agora.domain.goals import Goal
 
@@ -63,6 +64,7 @@ class Situation:
     has_tools: bool = False
     acts_at_last_research: int | None = None
     may_rethink: bool = False  # follows a goal it chose itself
+    competitive: bool = False  # acts cost energy
 
 
 def boredom(agent: Agent, topic_id: int, rules: ForumRules) -> float:
@@ -137,7 +139,7 @@ def allowed_actions(s: Situation, rules: ForumRules) -> frozenset[Action]:
         Action.COWRITE: bool(writable_together(agent, s.communities)),
         # An agent only researches again after using what it found.
         Action.RESEARCH: s.has_tools and agent.act_count != s.acts_at_last_research,
-        Action.PASS: bool(s.topics),
+        Action.PASS: bool(s.topics) or s.competitive,
         Action.RETHINK: s.may_rethink,
         Action.FOUND: limits.founding is not Frequency.NEVER
         and len(s.communities) < limits.max_communities
@@ -151,7 +153,8 @@ def allowed_actions(s: Situation, rules: ForumRules) -> frozenset[Action]:
         Action.CREATE: len(s.agents) < rules.max_agents
         and agent.act_count >= rules.acts_per_child * (agent.child_count + 1),
     }
-    return frozenset(action for action, allowed in conditions.items() if allowed)
+    possible = frozenset(action for action, allowed in conditions.items() if allowed)
+    return affordable(possible, agent.energy) if s.competitive else possible
 
 
 def draw_action(

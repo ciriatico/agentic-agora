@@ -236,6 +236,46 @@ AND NOT EXISTS (
 ALTER TABLE agents ADD COLUMN model TEXT NOT NULL DEFAULT '';  -- empty: the default one
 ALTER TABLE settings ADD COLUMN model TEXT NOT NULL DEFAULT '';  -- empty: the one in OLLAMA_MODEL
 """,
+    """
+ALTER TABLE agents ADD COLUMN energy INTEGER NOT NULL DEFAULT 5;
+ALTER TABLE settings ADD COLUMN mode TEXT NOT NULL DEFAULT 'free';
+ALTER TABLE settings ADD COLUMN language_pace TEXT NOT NULL DEFAULT 'off';
+CREATE TABLE rivals (  -- the communities playing the game of languages: two, or none
+    community_id INTEGER PRIMARY KEY REFERENCES communities(id) ON DELETE CASCADE
+);
+CREATE TABLE code_rounds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+    sender_id INTEGER NOT NULL,  -- no foreign key: the round outlives the agent
+    sender TEXT NOT NULL,
+    receiver TEXT NOT NULL,
+    rival TEXT NOT NULL,
+    message TEXT NOT NULL,
+    scene TEXT NOT NULL,  -- three positions, comma-separated
+    guess TEXT NOT NULL,
+    stolen_guess TEXT NOT NULL,
+    thought TEXT NOT NULL,
+    created_at REAL NOT NULL
+);
+CREATE INDEX code_rounds_by_community ON code_rounds(community_id);
+CREATE TABLE code_words (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+    word TEXT NOT NULL,
+    meaning TEXT NOT NULL,
+    author TEXT NOT NULL,
+    created_at REAL NOT NULL,
+    forgotten_at REAL,
+    UNIQUE (community_id, word)
+);
+""",
+    # The game of languages is gone.
+    """
+DROP TABLE code_words;
+DROP TABLE code_rounds;
+DROP TABLE rivals;
+ALTER TABLE settings DROP COLUMN language_pace;
+""",
 )
 
 

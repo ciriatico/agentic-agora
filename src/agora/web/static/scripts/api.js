@@ -21,6 +21,7 @@ async function request(method, path, body) {
 }
 
 export const api = {
+  faq: () => request('GET', '/faq'),
   setRunning: running => request('PUT', '/engine', { running }),
   setPreferences: changes => request('PATCH', '/preferences', changes),
   startOver: () => request('POST', '/reset'),

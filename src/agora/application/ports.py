@@ -6,6 +6,7 @@ from enum import StrEnum
 from typing import Any, Protocol
 
 from agora.domain.communities import Community, CommunityRules, Invite, Message, Role
+from agora.domain.energy import Mode
 from agora.domain.entities import (
     Agent,
     AgentProfile,
@@ -91,6 +92,11 @@ class AgentRepository(Protocol):
     def set_active(self, agent_id: int, active: bool) -> None: ...
     def set_model(self, agent_id: int, model: str) -> None: ...
     def set_memory(self, agent_id: int, memory: str) -> None: ...
+    def change_energy(self, agent_id: int, amount: int) -> None:
+        """Stays between zero and the maximum."""
+        ...
+
+    def reset_energy(self, energy: int) -> None: ...
     def record_turn(self, agent_id: int, at: float) -> None: ...
     def delete(self, agent_id: int) -> None: ...
     def add_event(self, event: LifeEvent) -> None: ...
@@ -216,6 +222,7 @@ class Preferences:
     disabled_tools: frozenset[str] = field(default_factory=frozenset)
     communities: CommunityRules = field(default_factory=CommunityRules)
     model: str = ""  # the default one; empty: the one of the installation
+    mode: Mode = Mode.FREE
 
 
 class PreferenceRepository(Protocol):

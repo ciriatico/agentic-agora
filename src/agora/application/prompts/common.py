@@ -35,6 +35,7 @@ LENGTHS = {
 }
 THOUGHT = "one short first-person sentence with what you really think; nobody will read it"
 THOUGHT_TOKENS = 100
+NOBODY = "nobody"
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,7 @@ class Writing:
     thought: str
     title: str
     text: str
+    supports: str = ""  # the name of somebody it gives energy to
 
 
 def agent_prompt(
@@ -68,23 +70,42 @@ def agent_prompt(
     )
 
 
-def writing_prompt(agent: Agent, user: str, length: Length, *, titled: bool = False) -> Prompt:
-    """Asks for a thought, a title if needed, and the text, in that order."""
-    fields = {"thought": TEXT, **({"title": TEXT} if titled else {}), "text": TEXT}
+def writing_prompt(
+    agent: Agent,
+    user: str,
+    length: Length,
+    *,
+    titled: bool = False,
+    supportable: Sequence[str] = (),
+) -> Prompt:
+    """Asks for a thought, a title or somebody to support if needed, and the text, in that order."""
+    fields = {"thought": TEXT}
+    if titled:
+        fields["title"] = TEXT
+    if supportable:
+        fields["supports"] = one_of([NOBODY, *supportable])
+    fields["text"] = TEXT
     title = "\n- title: short and specific, unlike the existing ones" if titled else ""
+    support = (
+        f"\n- supports: who gets 1 of your energy, or {NOBODY}. Give it out of alliance, desire, "
+        "interest or debt, never out of politeness; most of the time, keep it"
+        if supportable
+        else ""
+    )
     user += f"""
 
 Answer in JSON:
-- thought: {THOUGHT}{title}
+- thought: {THOUGHT}{title}{support}
 - text: only the text, unsigned. Length: {length.instruction}"""
-    max_tokens = length.max_tokens + THOUGHT_TOKENS + 40 * titled
+    max_tokens = length.max_tokens + THOUGHT_TOKENS + 40 * titled + 20 * bool(supportable)
     return agent_prompt(agent, user, max_tokens=max_tokens, json_schema=object_schema(**fields))
 
 
 def parse_writing(raw: str, author: str) -> Writing:
     text = clean_signature(complete_sentences(partial_field(raw, "text")), author)
     title = partial_field(raw, "title").strip(' "\n')[:120]
-    return Writing(partial_field(raw, "thought").strip()[:400], title, text)
+    thought = partial_field(raw, "thought").strip()[:400]
+    return Writing(thought, title, text, partial_field(raw, "supports"))
 
 
 def transcript(agent: Agent, title: str, posts: Sequence[Post], limit: int) -> str:

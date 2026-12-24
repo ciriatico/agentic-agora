@@ -71,6 +71,11 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@router.get("/faq")
+async def get_faq(service: Service) -> list[dict[str, Any]]:
+    return service.faq()
+
+
 @router.get("/events")
 async def events(service: Service, bus: Bus) -> StreamingResponse:
     return StreamingResponse(
@@ -127,6 +132,8 @@ async def change_preferences(body: PreferencesIn, service: Service) -> None:
         service.set_pause(body.pause_seconds)
     if body.model is not None:
         service.set_model(body.model)
+    if body.mode is not None:
+        service.set_mode(body.mode)
     if body.communities is not None:
         service.set_community_rules(body.communities.to_rules())
 

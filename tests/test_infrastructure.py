@@ -109,6 +109,29 @@ def test_migration_keeps_old_data_and_starts_the_history(tmp_path):
     db.close()
 
 
+def test_a_forum_that_played_the_game_of_languages_still_opens(tmp_path):
+    old = sqlite3.connect(tmp_path / "f.db")
+    old.executescript(
+        "".join(MIGRATIONS[:9])
+        + """
+        PRAGMA user_version = 9;
+        UPDATE settings SET mode = 'competitive', language_pace = 'alongside';
+        INSERT INTO communities (name, purpose) VALUES ('Club', 'P');
+        INSERT INTO rivals VALUES (1);
+        INSERT INTO code_words (community_id, word, meaning, author, created_at)
+            VALUES (1, 'zar', 'the poet', 'Ana', 1);
+    """
+    )
+    old.close()
+    db = open_database(tmp_path / "f.db")
+    storage = SqliteStorage(db)
+    assert storage.preferences.get().mode == "competitive"
+    assert [c.name for c in storage.communities.list()] == ["Club"]
+    tables = {row["name"] for row in db.execute("SELECT name FROM sqlite_master")}
+    assert not tables & {"rivals", "code_rounds", "code_words"}
+    db.close()
+
+
 def test_missing_rows_raise_not_found():
     storage = SqliteStorage(open_database(":memory:"))
     for action in (

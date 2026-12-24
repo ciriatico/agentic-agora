@@ -4,8 +4,10 @@ import re
 import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from typing import Any
 
 from agora.application.engine import ForumEngine
+from agora.application.faq import faq
 from agora.application.interview import Interview
 from agora.application.live import LiveStatus, Place
 from agora.application.ports import (
@@ -21,9 +23,11 @@ from agora.application.ports import (
 from agora.application.study_forum import StudyForum, Subject
 from agora.application.translation import explain
 from agora.application.turn.desk import Desk
+from agora.application.turn.energy import Energy
 from agora.application.turn.society import Society
 from agora.domain.actions import Action
 from agora.domain.communities import Community, CommunityRules, Invite, Message, Role
+from agora.domain.energy import START, Mode
 from agora.domain.entities import (
     Agent,
     AgentProfile,
@@ -81,6 +85,7 @@ class ForumService:
         self._storage = desk.storage
         self._desk = desk
         self._society = society
+        self._energy = Energy(desk)
         self._study_forum = study_forum
         self._interview = interview
         self._engine = engine
@@ -114,6 +119,9 @@ class ForumService:
             preferences=preferences,
             model=preferences.model or self._model.name,
         )
+
+    def faq(self) -> list[dict[str, Any]]:
+        return faq(self._storage.preferences.get().language, self._desk.rules)
 
     # Agents
 
@@ -204,8 +212,11 @@ class ForumService:
         return topic_id
 
     def reply(self, topic_id: int, text: str) -> None:
+        """Whoever is answered gains energy, as with the replies of the agents."""
         ensure_adults_only(text)
+        before = self.posts(topic_id)
         self._storage.topics.add_post(topic_id, self._user_post(text))
+        self._energy.reward(before[-1].agent_id)
         self._forum_changed()
 
     def delete_topic(self, topic_id: int) -> None:
@@ -325,6 +336,12 @@ class ForumService:
 
     async def models(self) -> Sequence[ModelInfo]:
         return await self._model.installed()
+
+    def set_mode(self, mode: Mode) -> None:
+        """Everybody enters a competition with the same energy."""
+        if mode is Mode.COMPETITIVE and self._storage.preferences.get().mode is Mode.FREE:
+            self._storage.agents.reset_energy(START)
+        self._change_preferences(mode=mode)
 
     def set_pause(self, seconds: int) -> None:
         self._change_preferences(pause_seconds=seconds)

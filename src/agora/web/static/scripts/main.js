@@ -2,8 +2,9 @@ import { loadModels } from './models.js'
 import { openAddress, setupAddress, updateAddress } from './address.js'
 import { renderRoster } from './agents.js'
 import { setupDialogs } from './dialogs.js'
+import { setupFaq } from './faq.js'
 import { search, setupFilter } from './filter.js'
-import { renderLists } from './lists.js'
+import { renderLists, setupLists } from './lists.js'
 import { renderDraft, renderReader, setupReply } from './reader.js'
 import { setupSaves } from './saves.js'
 import { renderStatus, setupStatus } from './status.js'
@@ -30,6 +31,8 @@ subscribe(async change => {
 })
 
 setupStatus()
+setupFaq()
+setupLists()
 setupDialogs()
 setupReply()
 setupFilter()
