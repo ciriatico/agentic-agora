@@ -1,7 +1,8 @@
 import sqlite3
 from collections.abc import Sequence
 
-from agora.domain.communities import Community, Invite, JointWork, Member, Message, Role
+from agora.domain.communities import Community, Invite, JointWork, Member, Message, PotMove, Role
+from agora.domain.energy import MOST_POT, START_POT
 from agora.domain.entities import NotFoundError
 from agora.infrastructure.sqlite.database import new_id, require_change
 
@@ -27,7 +28,8 @@ class SqliteCommunities:
         with self._db:
             community_id = new_id(
                 self._db.execute(
-                    "INSERT INTO communities (name, purpose) VALUES (?, ?)", (name, purpose)
+                    "INSERT INTO communities (name, purpose, pot) VALUES (?, ?, ?)",
+                    (name, purpose, START_POT),
                 )
             )
             for agent_id, role in members:
@@ -111,6 +113,32 @@ class SqliteCommunities:
         with self._db:
             self._db.execute("UPDATE joint_works SET finished = 1 WHERE id = ?", (work_id,))
 
+    def change_pot(self, community_id: int, amount: int) -> None:
+        self._change(
+            "UPDATE communities SET pot = MAX(0, MIN(?, pot + ?)) WHERE id = ?",
+            (MOST_POT, amount, community_id),
+            GONE,
+        )
+
+    def reset_pots(self) -> None:
+        with self._db:
+            self._db.execute("UPDATE communities SET pot = ?", (START_POT,))
+            self._db.execute("DELETE FROM pot_moves")
+
+    def add_pot_move(self, community_id: int, move: PotMove) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT INTO pot_moves (community_id, author, receiver, amount, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (community_id, move.author, move.receiver, move.amount, move.at),
+            )
+
+    def pot_moves(self, community_id: int) -> Sequence[PotMove]:
+        rows = self._db.execute(
+            "SELECT * FROM pot_moves WHERE community_id = ? ORDER BY id", (community_id,)
+        )
+        return [PotMove(r["author"], r["amount"], r["created_at"], r["receiver"]) for r in rows]
+
     def _work(self, community_id: int) -> JointWork | None:
         row = self._db.execute(
             "SELECT w.*, (SELECT COUNT(*) FROM messages WHERE work_id = w.id) AS written, "
@@ -180,4 +208,5 @@ class SqliteCommunities:
             message_count=spoken["n"],
             last_agent_id=spoken["last_agent_id"],
             work=self._work(row["id"]),
+            pot=row["pot"],
         )

@@ -3,10 +3,12 @@
 from agora.application.live import Draw, Phase
 from agora.application.prompts import turn as prompts
 from agora.application.prompts.turn import Decision, View
+from agora.application.turn.assembly import Assemblies
 from agora.application.turn.collaboration import Collaboration
 from agora.application.turn.desk import Desk
 from agora.application.turn.energy import Energy
 from agora.application.turn.inner_life import InnerLife
+from agora.application.turn.pots import Pots
 from agora.application.turn.purpose import Purpose
 from agora.application.turn.society import Society
 from agora.application.turn.workshop import Workshop
@@ -32,13 +34,17 @@ USES_RESEARCH = frozenset({Action.REPLY, Action.DISCUSS, Action.TALK, Action.WOR
 class TakeTurn:
     """Can be canceled at any time: each step is only stored once finished."""
 
-    def __init__(self, desk: Desk, society: Society, energy: Energy) -> None:
+    def __init__(
+        self, desk: Desk, society: Society, energy: Energy, assemblies: Assemblies
+    ) -> None:
         self._desk = desk
         self._society = society
         self._energy = energy
+        self._assemblies = assemblies
+        self._pots = Pots(desk, energy)
         self._writer = Writer(desk, energy)
         self._workshop = Workshop(desk)
-        self._collaboration = Collaboration(desk)
+        self._collaboration = Collaboration(desk, energy)
         self._purpose = Purpose(desk)
         self._inner_life = InnerLife(desk)
 
@@ -47,7 +53,12 @@ class TakeTurn:
         desk.live.start_turn(agent.id)
         try:
             invite = None if must_post else self._society.invite_for(agent)
-            if invite:
+            if self._assemblies.calls(agent):
+                await self._assemblies.attend(agent)
+                # Spoken or voted: nothing that fails from here on gives it another chance.
+                desk.storage.agents.record_turn(agent.id, desk.clock())
+                await self._inner_life.after_turn(agent)
+            elif invite:
                 await self._society.answer(agent, invite)
             else:
                 if not must_post and self._purpose.of(agent) is None:
@@ -59,6 +70,7 @@ class TakeTurn:
                 agent, LifeEventKind.BLOCKED, desk.say("Generated a text that mentioned minors.")
             )
         desk.storage.agents.record_turn(agent.id, desk.clock())
+        self._assemblies.after_turn()
 
     async def _act(self, agent: Agent, must_post: bool) -> None:
         desk, goal = self._desk, self._purpose.of(agent)
@@ -159,6 +171,10 @@ class TakeTurn:
                 await self._society.invite(agent)
             case Action.RULE:
                 await self._society.rule(agent)
+            case Action.FUND:
+                await self._pots.fund(agent)
+            case Action.ALLOCATE:
+                await self._pots.hand_out(agent)
             case Action.LEAVE:
                 await self._society.leave(agent)
             case Action.RETHINK:

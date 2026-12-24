@@ -62,6 +62,7 @@ class Community:
     message_count: int = 0
     last_agent_id: int | None = None
     work: JointWork | None = None  # the one under way
+    pot: int = 0  # energy of all; only counts when the forum is competitive
 
     def member(self, agent_id: int) -> Member | None:
         return next((m for m in self.members if m.agent_id == agent_id), None)
@@ -73,6 +74,16 @@ class Community:
     @property
     def admins(self) -> tuple[Member, ...]:
         return tuple(m for m in self.members if m.role is Role.ADMIN)
+
+
+@dataclass(frozen=True)
+class PotMove:
+    """Energy a member put in the pot or, with a receiver, that somebody in command took out."""
+
+    author: str
+    amount: int
+    at: float
+    receiver: str = ""
 
 
 @dataclass(frozen=True)

@@ -23,10 +23,12 @@ from agora.application.ports import (
 )
 from agora.application.study_forum import StudyForum, Subject
 from agora.application.translation import explain
+from agora.application.turn.assembly import Assemblies
 from agora.application.turn.desk import Desk
 from agora.application.turn.energy import Energy
 from agora.application.turn.society import Society
 from agora.domain.actions import Action
+from agora.domain.assembly import waited_for
 from agora.domain.communities import Community, CommunityRules, Invite, Message, Role
 from agora.domain.energy import Mode
 from agora.domain.entities import (
@@ -54,6 +56,13 @@ from agora.domain.workshop import Artifact
 
 
 @dataclass(frozen=True)
+class AssemblyStatus:
+    topic_id: int
+    voting: bool
+    waited_for: Sequence[int]  # who has yet to speak or vote
+
+
+@dataclass(frozen=True)
 class Snapshot:
     live: LiveStatus
     agents: Sequence[Agent]
@@ -69,6 +78,7 @@ class Snapshot:
     reports: Sequence[Report]
     preferences: Preferences
     model: str
+    assembly: AssemblyStatus | None
 
 
 class ForumService:
@@ -76,6 +86,8 @@ class ForumService:
         self,
         desk: Desk,
         society: Society,
+        energy: Energy,
+        assemblies: Assemblies,
         study_forum: StudyForum,
         interview: Interview,
         engine: ForumEngine,
@@ -86,7 +98,8 @@ class ForumService:
         self._storage = desk.storage
         self._desk = desk
         self._society = society
-        self._energy = Energy(desk)
+        self._energy = energy
+        self._assemblies = assemblies
         self._study_forum = study_forum
         self._interview = interview
         self._engine = engine
@@ -119,6 +132,17 @@ class ForumService:
             reports=storage.reports.list(),
             preferences=preferences,
             model=preferences.model or self._model.name,
+            assembly=self._assembly(agents),
+        )
+
+    def _assembly(self, agents: Sequence[Agent]) -> AssemblyStatus | None:
+        current = self._storage.assemblies.current()
+        if current is None:
+            return None
+        return AssemblyStatus(
+            current.topic_id,
+            current.voting_since is not None,
+            [a.id for a in waited_for(current, agents)],
         )
 
     def faq(self) -> list[dict[str, Any]]:
@@ -343,8 +367,10 @@ class ForumService:
 
     def set_mode(self, mode: Mode) -> None:
         """Everybody enters a competition with the same energy."""
-        if mode is Mode.COMPETITIVE and self._storage.preferences.get().mode is Mode.FREE:
-            self._energy.start_competition()
+        if mode is not self._storage.preferences.get().mode:
+            self._assemblies.dissolve()
+            if mode is Mode.COMPETITIVE:
+                self._energy.start_competition()
         self._change_preferences(mode=mode)
 
     def set_pause(self, seconds: int) -> None:

@@ -129,7 +129,7 @@ function energy(numbers) {
   const ranked = [...lines].sort((a, b) => b.now - a.now)
   return [
     tiles(tile(lines.filter(line => line.now === 0).length, t('without any energy now')),
-      tile(alliances.reduce((sum, { given, returned }) => sum + given + returned, 0), t('times somebody gave energy')),
+      tile(alliances.reduce((sum, { given, returned }) => sum + given + returned, 0), t('of energy given')),
       tile(mutual, t('pairs that gave to each other'))),
     part(t('Energy of each one'),
       since ? muted(t('From 0 to {most}. Recorded since {time}.', { most, time: formatTime(since) })) : muted(t('The lines appear as soon as the energy of somebody changes.')),
@@ -139,19 +139,20 @@ function energy(numbers) {
         el('span', { class: line.now ? 'value' : 'value none' }, String(line.now))))),
       since && axis(start, end)),
     part(t('Who gave energy to whom'),
-      alliances.length ? table([t('Agents'), t('Times')], alliances.map(alliance)) : muted(t('Nobody has given energy to anybody.')),
+      alliances.length ? table([t('Agents'), t('Energy')], alliances.map(alliance)) : muted(t('Nobody has given energy to anybody.')),
       alliances.length > 0 && !mutual && muted(t('So far nobody has given back. An alliance would show as ⇄.'))),
   ]
 }
 
 function communities({ communities: items, without_community: without, accepted, declined, pending }) {
+  const competitive = store.forum.mode === 'competitive'
   return [
     tiles(tile(items.length, t('Communities')), tile(without.length, t('agents without any')),
       tile(accepted + declined ? t('{accepted} of {answered}', { accepted, answered: accepted + declined }) : '–', t('invitations accepted'))),
     part(t('Activity'), items.length
-      ? table([t('Community'), t('Members'), t('Messages'), t('Latest')], items.map(item => [
+      ? table([t('Community'), t('Members'), t('Messages'), ...(competitive ? [t('Pot')] : []), t('Latest')], items.map(item => [
         button(`number-community-${item.id}`, item.name, () => select('community', item.id), { class: 'name' }),
-        item.members, item.messages, item.last_message_at ? formatTime(item.last_message_at) : t('never')]))
+        item.members, item.messages, ...(competitive ? [item.pot] : []), item.last_message_at ? formatTime(item.last_message_at) : t('never')]))
       : muted(t('No communities now.')),
     pending > 0 && muted(t('Invitations waiting for an answer: {pending}', { pending }))),
     part(t('Without a community'), without.length ? el('p', {}, without.join(', ')) : muted(t('Everybody belongs to one.'))),

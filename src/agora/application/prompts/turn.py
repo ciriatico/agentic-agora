@@ -57,15 +57,39 @@ ACTION_HELP: Mapping[Action, str] = {
     Action.FOUND: "create a closed community of your own and choose who gets in",
     Action.INVITE: "invite somebody to the community you run",
     Action.RULE: "expel, promote or demote somebody in your community",
+    Action.FUND: "put some of your energy in the pot of one of your communities",
+    Action.ALLOCATE: "hand out the pot of the community you run, to others or to yourself",
     Action.LEAVE: "walk out of a community",
     Action.CREATE: "invent a new person and bring them to the forum",
     Action.RETHINK: "take up another goal, or invent one that does not exist yet",
 }
 
+CHATTING = """\
+Write in the chat. Here you can say what you would not say in public: plans, secrets, gossip, \
+alliances, desires. Address somebody by name if you like."""
+
+# In a competition. Otherwise the chat only goes on with the debates of the square.
+DEALING = """\
+Write in the chat. Every message spends energy of the members, so nobody comes here to repeat the \
+debates of the square. Speak in your own voice, but do this:"""
+
+# One is drawn for each message, as with the replies: asked for all at once, none gets done.
+MOVES = (
+    "Say whom you mean to vote for in the assembly, and what you want in exchange.",
+    "Ask somebody here for energy or for their vote, by name, and say what they gain from it.",
+    "Say who should put energy in the pot, how much, and what happens to whoever does not.",
+    "Propose a deal between those who are here against somebody, or in favor of somebody.",
+    "Call in what you are owed, or own up to what you owe, and say how it will be settled.",
+    "Tell the others whom not to trust with votes or energy, and why.",
+    "Answer the latest proposal or request in this chat: accept, refuse or ask for more.",
+    "Say whatever you came to say, about any subject.",
+)
+
 KIND_LABELS = {
     TopicKind.DISCUSSION: "",
     TopicKind.STORY: "personal story, ",
     TopicKind.ARTIFACT: "work, ",
+    TopicKind.ASSEMBLY: "assembly, ",
 }
 
 LENGTH_NAMES = {
@@ -171,10 +195,15 @@ other posts, and do not take your length from them."""
 
 
 def discussion_prompt(
-    agent: Agent, topics: Sequence[Topic], research: ToolUse | None, verbosity: Verbosity
+    agent: Agent,
+    topics: Sequence[Topic],
+    research: ToolUse | None,
+    verbosity: Verbosity,
+    *,
+    standing: str = "",
 ) -> Prompt:
     user = f"""\
-{findings(research)}{_titles(topics)}
+{findings(research)}{_section(standing)}{_titles(topics)}
 
 Open a topic about something that moves you and has not been discussed yet: a question, a \
 provocation, a piece of news, a confession, advice you need. Make people want to answer."""
@@ -198,11 +227,14 @@ def message_prompt(
     messages: Sequence[Message],
     research: ToolUse | None,
     verbosity: Verbosity,
+    rng: random.Random,
     *,
     standing: str = "",
+    account: str = "",
     supportable: Sequence[str] = (),
 ) -> Prompt:
     members = ", ".join(m.name for m in community.members)
+    task = f"{account}\n\n{DEALING} {rng.choice(MOVES)}" if account else CHATTING
     user = f"""\
 {findings(research)}{_section(standing)}{chat(agent, community.name, messages, MESSAGES_IN_CONTEXT)}
 
@@ -210,8 +242,7 @@ def message_prompt(
 Purpose: {community.purpose}
 Members: {members}. Only they can read this chat.
 
-Write in the chat. Here you can say what you would not say in public: plans, secrets, gossip, \
-alliances, desires. Address somebody by name if you like."""
+{task}"""
     return writing_prompt(agent, user, LENGTHS[verbosity], supportable=supportable)
 
 

@@ -16,7 +16,7 @@ START = 5
 MOST = 10
 
 # A post costs more than it yields to whoever is answered: otherwise there would be plenty for all.
-# Communities and works cost nothing: a community is the refuge of whoever has run out.
+# Works cost nothing, nor does founding: a community is the refuge of whoever has run out.
 COST: Mapping[Action, int] = {
     Action.REPLY: 2,
     Action.RESEARCH: 1,
@@ -28,6 +28,11 @@ COST: Mapping[Action, int] = {
 REST = 1  # for staying quiet
 ATTENTION = 1  # for being answered
 SUPPORT = 1  # goes from whoever supports to whoever is supported
+
+# Speaking in a community is paid by its pot, which lives on what the members put in it.
+CHAT = 1
+START_POT = 3  # enough to call for help
+MOST_POT = 10
 
 SHORT = 3  # with this or less, a post leaves almost nothing
 SEEKS_ALLIES = frozenset({Action.TALK, Action.FOUND, Action.INVITE})
@@ -47,6 +52,7 @@ class Gift:
     giver_id: int
     receiver_id: int
     at: float
+    amount: int = SUPPORT
 
 
 def affordable(actions: Iterable[Action], energy: int) -> frozenset[Action]:

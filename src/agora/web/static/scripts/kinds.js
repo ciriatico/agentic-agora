@@ -74,6 +74,8 @@ export const WISHES = {
   found_community: 'found a community',
   invite: 'invite somebody',
   rule: 'use its power in a community',
+  fund_community: 'put energy in a pot',
+  hand_out_pot: 'hand out the pot',
   leave_community: 'leave a community',
   create_person: 'invent a person',
   change_goal: 'change goals',

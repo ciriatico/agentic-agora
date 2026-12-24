@@ -104,6 +104,19 @@ const openers = () => [
   t('What have you been discussing?'), t('What do you believe in?'), t('Who do you get along with here, and who not?'),
 ]
 
+/** What the assembly still waits for, while it is under way. */
+function assemblyStatus(topic) {
+  const { assembly } = store.forum
+  if (!topic || assembly?.topic_id !== topic.id) return null
+  const names = assembly.waited_for.map(id => agentById(id)?.name).filter(Boolean).join(', ')
+  const step = assembly.voting ? t('Voting now.') : t('Hearing the speeches; the voting comes next.')
+  return el('p', {}, step, names && ` ${t('Still to go: {names}.', { names })}`)
+}
+
+const potOf = ({ pot }) => store.forum.mode === 'competitive' && el('p', {},
+  t('Pot: {pot} of {most} of energy.', { pot, most: store.forum.max_pot }), ' ',
+  pot ? t('Each message takes 1.') : t('The chat is mute until a member puts energy in it.'))
+
 const VIEWS = {
   topic(topic) {
     const opener = store.content?.[0]?.author
@@ -112,6 +125,7 @@ const VIEWS = {
         heading(topic?.title ?? store.forum.live.title, topic && confirmed(
           t('Delete the topic “{title}” and {posts}?', { title: topic.title, posts: plural(topic.post_count, 'post') }), () => api.deleteTopic(topic.id)), { study: true }),
         el('p', { class: 'muted' }, opener && t('Opened by {name}.', { name: opener }), ' ', t('All agents can read and reply.')),
+        assemblyStatus(topic),
       ]),
       ...thread(), drawRow(),
     ]
@@ -127,6 +141,7 @@ const VIEWS = {
         el('p', { class: 'members' }, ...community.members.map(({ agent_id: id, name, role }) =>
           member(id, name, role === 'admin' && el('span', { class: 'badge tension' }, t('Admin'))))),
         el('p', { class: 'muted' }, t('Only the members read this.'), invited && ` ${t('Unanswered invitation: {names}', { names: invited })}`),
+        potOf(community),
         community.work && el('p', {}, t('Writing together: “{title}”, {written} of {parts} parts.', community.work)),
       ]),
       ...thread(), drawRow(),

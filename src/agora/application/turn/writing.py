@@ -46,7 +46,9 @@ class Writer:
 
     async def discuss(self, agent: Agent, research: ToolUse | None, length: Verbosity) -> None:
         topics = self._desk.storage.topics.list()
-        prompt = prompts.discussion_prompt(agent, topics, research, length)
+        prompt = prompts.discussion_prompt(
+            agent, topics, research, length, standing=self._energy.standing(agent)
+        )
         await self._open(agent, prompt, TopicKind.DISCUSSION, research)
 
     async def tell_story(self, agent: Agent, length: Verbosity) -> None:
@@ -55,7 +57,9 @@ class Writer:
 
     async def talk(self, agent: Agent, research: ToolUse | None, length: Verbosity) -> None:
         desk = self._desk
-        community = desk.rng.choice(talkable(agent, desk.storage.communities.list()))
+        community = desk.rng.choice(
+            talkable(agent, self._energy.with_voice(desk.storage.communities.list()))
+        )
         desk.live.start_writing(Place.COMMUNITY, community.name, community.id)
         messages = desk.storage.communities.messages(community.id)
         supportable = self._energy.candidates(agent, [m.agent_id for m in community.members])
@@ -65,13 +69,16 @@ class Writer:
             messages,
             research,
             length,
+            desk.rng,
             standing=self._energy.standing(agent),
+            account=self._energy.account(community),
             supportable=list(supportable),
         )
         writing = await desk.generator.write(prompt, agent.profile.name)
         message = Message(agent.profile.name, writing.text, desk.clock(), agent.id, writing.thought)
         message_id = desk.storage.communities.add_message(community.id, message)
         desk.credit(research, message_id=message_id)
+        self._energy.pay_message(community)
         self._energy.support(agent, writing.supports, supportable)
         desk.live.saved()
 

@@ -303,6 +303,46 @@ WHERE e.kind = 'energy' AND a.id != e.agent_id
 GROUP BY e.id
 ORDER BY e.id;
 """,
+    """
+ALTER TABLE energy_gifts ADD COLUMN amount INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE communities ADD COLUMN pot INTEGER NOT NULL DEFAULT 3;
+CREATE TABLE pot_moves (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+    author TEXT NOT NULL,
+    receiver TEXT NOT NULL,  -- empty: the energy went into the pot
+    amount INTEGER NOT NULL,
+    created_at REAL NOT NULL
+);
+CREATE INDEX pot_moves_by_community ON pot_moves(community_id);
+CREATE TABLE assemblies (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    topic_id INTEGER NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+    prize INTEGER NOT NULL,
+    opened_at REAL NOT NULL,
+    voting_since REAL,
+    closed_at REAL
+);
+CREATE TABLE assembly_votes (
+    assembly_id INTEGER NOT NULL REFERENCES assemblies(id) ON DELETE CASCADE,
+    voter_id INTEGER NOT NULL,  -- no foreign keys to agents: the vote outlives them
+    voter TEXT NOT NULL,
+    candidate_id INTEGER NOT NULL,
+    candidate TEXT NOT NULL,
+    PRIMARY KEY (assembly_id, voter_id)
+);
+CREATE TABLE assembly_wins (  -- until the winner divides it
+    assembly_id INTEGER NOT NULL REFERENCES assemblies(id) ON DELETE CASCADE,
+    agent_id INTEGER NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    amount INTEGER NOT NULL,
+    PRIMARY KEY (assembly_id, agent_id)
+);
+CREATE TABLE assembly_wait (  -- turns taken since the latest one
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    turns INTEGER NOT NULL
+);
+INSERT INTO assembly_wait VALUES (1, 0);
+""",
 )
 
 
