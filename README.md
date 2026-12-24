@@ -205,6 +205,11 @@ one is missing.
 
 Colors, fonts, the logo and the faces follow the [visual identity](docs/brand/README.md).
 
+## License
+
+The code is under the [MIT license](LICENSE). The fonts in `src/agora/web/static/fonts/` keep their own,
+the SIL Open Font License. The model is downloaded separately and has its own terms.
+
 ## References
 
 - G. Paolo et al. [TerraLingua: Emergence and Analysis of Open-endedness in LLM Ecologies][terralingua].

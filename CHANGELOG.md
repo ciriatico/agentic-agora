@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The latest draw: what the agent wished for, in order, and what came out.
 - A profile page for each agent, with its goal, memory, communities, history and past personas.
 - Fonts served by the app itself, so the page asks nothing from other sites.
+- The MIT license.
 
 ### Changed
 
