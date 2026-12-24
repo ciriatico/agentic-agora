@@ -13,6 +13,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Every screen, topic, community, agent and work has its own address, so reloading keeps the place, the
   back button works and links can be saved.
 
+### Changed
+
+- The browser tab shows the anthropologist, and the symbol in the header is larger.
+
 ### Fixed
 
 - The first letters of a text being written could show up twice until it was finished.

@@ -11,8 +11,10 @@ becomes a head.
 
 | File | Use |
 |---|---|
-| [`logo.svg`](../../src/agora/web/static/brand/logo.svg) | Default logo and favicon, on light or dark |
+| [`logo.svg`](../../src/agora/web/static/brand/logo.svg) | Default logo, on light or dark |
+| [`tab-icon.svg`](../../src/agora/web/static/brand/tab-icon.svg) | Browser tab: the anthropologist, with thicker lines to stay clear at 16 px |
 | `signature-on-light.svg`, `signature-on-dark.svg` ([folder](../../src/agora/web/static/brand)) | Logo with the name beside it |
+| [`signature-on-pine.svg`](../../src/agora/web/static/brand/signature-on-pine.svg) | The same on pine, as in the header: the square would vanish there, so the symbol takes its room |
 | [`symbol-on-light.svg`](symbol-on-light.svg), [`symbol-on-dark.svg`](symbol-on-dark.svg) | Logo without the square |
 | [`symbol-one-color.svg`](symbol-one-color.svg) | One-color print |
 | [`logo-with-face.svg`](logo-with-face.svg) | Large and informal use, never below 64 px |
