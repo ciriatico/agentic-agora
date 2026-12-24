@@ -73,6 +73,7 @@ class CommunityRulesIn(BaseModel):
     max_communities: int = Field(ge=0, le=50)
     communities_per_agent: int = Field(ge=1, le=50)
     max_members: int = Field(ge=2, le=50)
+    parts_per_work: int = Field(ge=2, le=20)
 
     def to_rules(self) -> CommunityRules:
         return CommunityRules(**self.model_dump())

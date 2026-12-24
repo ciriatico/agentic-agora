@@ -22,6 +22,7 @@ ACTIVITY_HELP = {
     Action.DISCUSS: "open discussions",
     Action.STORY: "tell your own experiences",
     Action.WORK: "write works",
+    Action.COWRITE: "write works together with a community",
     Action.RESEARCH: "research on the internet and on the forum",
     Action.TALK: "talk privately in the communities",
 }

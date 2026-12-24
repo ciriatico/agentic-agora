@@ -52,12 +52,22 @@ class SqliteWorkshop:
             artifact_id = new_id(
                 self._db.execute(
                     "INSERT INTO artifacts "
-                    "(title, kind, text, author, agent_id, project, created_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (a.title, a.kind, a.text, a.author, a.agent_id, a.project, a.created_at),
+                    "(title, kind, text, author, agent_id, project, created_at, community) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        a.title,
+                        a.kind,
+                        a.text,
+                        a.author,
+                        a.agent_id,
+                        a.project,
+                        a.created_at,
+                        a.community,
+                    ),
                 )
             )
-            self._end_project(a.agent_id)
+            if not a.community:
+                self._end_project(a.agent_id)
         return artifact_id
 
     def add_chapter(self, artifact_id: int, chapter: str) -> None:
@@ -91,4 +101,5 @@ def _artifact(row: sqlite3.Row) -> Artifact:
         row["created_at"],
         row["id"],
         row["chapters"],
+        row["community"],
     )

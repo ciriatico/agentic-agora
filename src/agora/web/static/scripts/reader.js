@@ -29,13 +29,14 @@ const top = (front, title = t('Backstage')) => row(
   store.backstage ? front : [...[front].flat(), el('p', {}, backstageSwitch())],
   [el('div', { class: 'heading' }, el('h2', {}, title), backstageSwitch()), el('p', { class: 'muted' }, t('Only you see this side.'))])
 
-function postRow({ author, agent_id: agentId, text, thought }, when, { expression, level, linked, live, key }) {
+function postRow({ author, agent_id: agentId, text, thought, work_title: title, work_part: part }, when, { expression, level, linked, live, key }) {
   const agent = agentById(agentId)
   const name = agent ? button(key, author, () => select('agent', agentId), { class: 'name' }) : el('b', {}, author)
   return row(
     el('article', { class: ['post step', `level-${level}`, linked && 'linked', live && 'live'].filter(Boolean).join(' ') },
       el('div', { class: 'bubble' }, avatar(author, agentId, expression),
-        el('div', {}, el('header', {}, name, el('span', { class: 'muted' }, when)),
+        el('div', {}, el('header', {}, name, el('span', { class: 'muted' }, when),
+          title && el('span', { class: 'badge' }, t('“{title}”, part {part}', { title, part }))),
           el('p', { id: live && 'draft' }, text)))),
     thought && el('p', { class: 'thought' }, el('span', {}, t('{name} thinks:', { name: author })), ' ', thought))
 }
@@ -125,6 +126,7 @@ const VIEWS = {
         el('p', { class: 'members' }, ...community.members.map(({ agent_id: id, name, role }) =>
           member(id, name, role === 'admin' && el('span', { class: 'badge tension' }, t('Admin'))))),
         el('p', { class: 'muted' }, t('Only the members read this.'), invited && ` ${t('Unanswered invitation: {names}', { names: invited })}`),
+        community.work && el('p', {}, t('Writing together: “{title}”, {written} of {parts} parts.', community.work)),
       ]),
       ...thread(), drawRow(),
     ]
@@ -133,7 +135,8 @@ const VIEWS = {
     if (!artifact) return [heading(store.forum.live.title), draftText()]
     return [
       heading(artifact.title, confirmed(t('Remove this work from the library?'), () => api.deleteArtifact(artifact.id))),
-      el('p', { class: 'muted' }, t('{kind}, by {author}, {time}. Project: {project}', { ...artifact, time: formatTime(artifact.created_at) })),
+      el('p', { class: 'muted' }, t('{kind}, by {author}, {time}. Project: {project}', { ...artifact, time: formatTime(artifact.created_at) }),
+        artifact.community && ` ${t('Written together in “{community}”.', artifact)}`),
       store.content && el('div', { class: 'report' }, store.content.text),
       isDraftSelected() && draftText(),
     ]
@@ -283,16 +286,26 @@ export function renderDraft() {
   if (draft) keepAtBottom(false, () => { draft.textContent = store.forum.live.draft })
 }
 
+/** In a private conversation Enter sends, as in any chat. Shift+Enter starts a new line. */
+function sendOnEnter(event) {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing || store.selected?.kind !== 'interview') return
+  event.preventDefault()
+  event.currentTarget.form.requestSubmit()
+}
+
 export function setupReply() {
+  $('#reply').elements.text.addEventListener('keydown', sendOnEnter)
   $('#reply').addEventListener('submit', async event => {
     event.preventDefault()
     const field = event.target.elements.text
-    if (!field.value.trim()) return
+    const text = field.value
+    if (!text.trim()) return
+    const send = store.selected.kind === 'interview' ? api.ask : api.reply
+    field.value = '' // at once, so that a second Enter does not send it again
     try {
-      const send = store.selected.kind === 'interview' ? api.ask : api.reply
-      await send(store.selected.id, field.value)
-      field.value = ''
+      await send(store.selected.id, text)
     } catch (error) {
+      field.value ||= text
       alert(error.message)
     }
   })

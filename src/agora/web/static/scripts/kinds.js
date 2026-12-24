@@ -43,6 +43,7 @@ export const ACTIVITIES = {
   discuss: 'open discussions',
   tell_story: 'tell experiences',
   write: 'write works',
+  write_together: 'write with a community',
   research: 'research',
   chat: 'talk in the communities',
 }

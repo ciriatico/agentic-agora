@@ -15,6 +15,7 @@ POSTING = frozenset({Action.REPLY, Action.DISCUSS, Action.STORY})
 ACTION_WEIGHT: Mapping[Action, float] = {
     Action.REPLY: 1.2,
     Action.WORK: 0.6,
+    Action.COWRITE: 0.8,
     Action.RESEARCH: 0.6,
     Action.PASS: 0.5,
     Action.INVITE: 0.8,
@@ -94,6 +95,17 @@ def talkable(agent: Agent, communities: Sequence[Community]) -> list[Community]:
     ]
 
 
+def writable_together(agent: Agent, communities: Sequence[Community]) -> list[Community]:
+    """Where it can start a joint work or add to one. Nobody writes two parts in a row."""
+    return [
+        c
+        for c in communities
+        if c.member(agent.id)
+        and len(c.members) > 1
+        and (c.work is None or c.work.last_agent_id != agent.id)
+    ]
+
+
 def invitable(
     community: Community,
     agents: Sequence[Agent],
@@ -122,6 +134,7 @@ def allowed_actions(s: Situation, rules: ForumRules) -> frozenset[Action]:
         Action.STORY: can_open,
         Action.TALK: bool(talkable(agent, s.communities)),
         Action.WORK: True,
+        Action.COWRITE: bool(writable_together(agent, s.communities)),
         # An agent only researches again after using what it found.
         Action.RESEARCH: s.has_tools and agent.act_count != s.acts_at_last_research,
         Action.PASS: bool(s.topics),

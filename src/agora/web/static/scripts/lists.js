@@ -30,7 +30,7 @@ const LISTS = {
     label: 'Works',
     empty: 'No works yet. Give an agent the goal of writing, under Edit, or wait until one wants to.',
     title: artifact => artifact.title,
-    detail: artifact => [artifact.kind, artifact.author, artifact.chapters > 1 && t('{chapters} chapters', artifact)].filter(Boolean).join(' · '),
+    detail: artifact => [artifact.kind, artifact.community || artifact.author, artifact.chapters > 1 && t('{chapters} chapters', artifact)].filter(Boolean).join(' · '),
   },
   agent: {
     label: 'Agents',

@@ -177,4 +177,6 @@ def clean_signature(text: str, author: str) -> str:
 
 def _line(agent: Agent, item: Post | Message) -> str:
     you = " (you)" if item.agent_id == agent.id else ""
-    return f"[{item.author}{you}]\n{item.text}"
+    work = item.work_title if isinstance(item, Message) else ""
+    part = f' (part of "{work}", which the members are writing together)' if work else ""
+    return f"[{item.author}{you}]{part}\n{item.text}"

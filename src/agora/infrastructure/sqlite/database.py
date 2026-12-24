@@ -175,6 +175,25 @@ ALTER TABLE settings ADD COLUMN max_communities INTEGER NOT NULL DEFAULT 5;
 ALTER TABLE settings ADD COLUMN communities_per_agent INTEGER NOT NULL DEFAULT 3;
 ALTER TABLE settings ADD COLUMN max_members INTEGER NOT NULL DEFAULT 8;
 """,
+    """
+CREATE TABLE joint_works (  -- the parts are messages in the chat of the community
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    project TEXT NOT NULL,
+    parts INTEGER NOT NULL,
+    finished INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX joint_works_by_community ON joint_works(community_id);
+ALTER TABLE messages ADD COLUMN work_id INTEGER REFERENCES joint_works(id) ON DELETE SET NULL;
+CREATE INDEX messages_by_work ON messages(work_id);
+ALTER TABLE artifacts ADD COLUMN community TEXT NOT NULL DEFAULT '';
+ALTER TABLE settings ADD COLUMN parts_per_work INTEGER NOT NULL DEFAULT 4;
+-- The goal of writing that comes with the forum now includes writing with others.
+UPDATE goals SET favors = favors || ',write_together'
+WHERE author = '' AND ',' || favors || ',' LIKE '%,write,%';
+""",
 )
 
 

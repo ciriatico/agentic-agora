@@ -25,3 +25,9 @@ class Artifact:
     created_at: float
     id: int | None = None
     chapters: int = 1
+    community: str = ""  # of the authors, if it was written together
+
+    def is_by(self, agent_id: int, name: str) -> bool:
+        return self.agent_id == agent_id or (
+            bool(self.community) and name in self.author.split(", ")
+        )

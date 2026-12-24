@@ -23,7 +23,7 @@ DEFAULT_GOALS = (
     Goal(
         "Write works",
         "Write stories, books in chapters, letters, manifestos and guides for the forum's library.",
-        frozenset({Action.WORK, Action.RESEARCH}),
+        frozenset({Action.WORK, Action.COWRITE, Action.RESEARCH}),
     ),
 )
 

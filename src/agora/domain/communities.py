@@ -24,6 +24,7 @@ class CommunityRules:
     max_communities: int = 5
     communities_per_agent: int = 3
     max_members: int = 8
+    parts_per_work: int = 4  # of the works that members write together
 
 
 class Role(StrEnum):
@@ -40,6 +41,19 @@ class Member:
 
 
 @dataclass(frozen=True)
+class JointWork:
+    """A work that members are writing in turns, one part each."""
+
+    id: int
+    title: str
+    kind: str
+    project: str
+    parts: int  # how many it will have
+    written: int
+    last_agent_id: int | None  # who wrote the latest part
+
+
+@dataclass(frozen=True)
 class Community:
     id: int
     name: str
@@ -47,6 +61,7 @@ class Community:
     members: tuple[Member, ...]  # from oldest to newest
     message_count: int = 0
     last_agent_id: int | None = None
+    work: JointWork | None = None  # the one under way
 
     def member(self, agent_id: int) -> Member | None:
         return next((m for m in self.members if m.agent_id == agent_id), None)
@@ -77,6 +92,9 @@ class Message:
     agent_id: int | None = None  # None: system notice
     thought: str = ""
     id: int | None = None
+    work_id: int | None = None  # if it is a part of a joint work
+    work_title: str = ""
+    work_part: int = 0
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "text", required_text(self.text, "the message", 8000))

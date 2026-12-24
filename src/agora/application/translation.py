@@ -23,6 +23,15 @@ PORTUGUESE = {
     "considering the invitation to “{community}”": "pensando no convite para “{community}”",
     "using power in “{community}”": "exercendo o poder em “{community}”",
     "leaving a community": "abandonando uma comunidade",
+    "Written together by {authors}, of the community “{community}”.": (
+        "Escrito em conjunto por {authors}, da comunidade “{community}”."
+    ),
+    "“{title}” ({kind}), written together in “{community}”.": (
+        "“{title}” ({kind}), escrita em conjunto em “{community}”."
+    ),
+    "“{title}” is finished and went to the library.": (
+        "“{title}” está pronta e foi para a biblioteca."
+    ),
     "choosing what to write": "escolhendo o que escrever",
     "a personal story": "um relato",
     "a new topic": "um tópico novo",

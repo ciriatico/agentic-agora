@@ -3,6 +3,7 @@
 from agora.application.live import Draw, Phase
 from agora.application.prompts import turn as prompts
 from agora.application.prompts.turn import Decision, View
+from agora.application.turn.collaboration import Collaboration
 from agora.application.turn.desk import Desk
 from agora.application.turn.inner_life import InnerLife
 from agora.application.turn.purpose import Purpose
@@ -34,6 +35,7 @@ class TakeTurn:
         self._society = society
         self._writer = Writer(desk)
         self._workshop = Workshop(desk)
+        self._collaboration = Collaboration(desk)
         self._purpose = Purpose(desk)
         self._inner_life = InnerLife(desk)
 
@@ -128,6 +130,8 @@ class TakeTurn:
                 await self._writer.talk(agent, research, length)
             case Action.WORK:
                 await self._workshop.work(agent, self._purpose.of(agent))
+            case Action.COWRITE:
+                await self._collaboration.write(agent)
             case Action.PASS:
                 reason = decision.mood or self._desk.say("Did not say why.")
                 self._desk.record(agent, LifeEventKind.SILENCE, reason)

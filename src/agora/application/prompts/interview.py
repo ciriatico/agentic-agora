@@ -41,7 +41,8 @@ def interview_prompt(
 Answer {host}'s latest message, directly and as yourself: this is a conversation, not a post. You \
 can be franker than in public, dodge or refuse, if that is who you are. When you speak of what \
 happened on the forum, rely on what is above; if you do not remember, say so instead of making it \
-up."""
+up. Match the weight of the message: a passing remark gets a line, and if {host} asks you to be \
+brief or direct, be so."""
     return writing_prompt(agent, user, LENGTHS[verbosity])
 
 

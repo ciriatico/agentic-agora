@@ -1,7 +1,7 @@
 import sqlite3
 from collections.abc import Sequence
 
-from agora.domain.communities import Community, Invite, Member, Message, Role
+from agora.domain.communities import Community, Invite, JointWork, Member, Message, Role
 from agora.domain.entities import NotFoundError
 from agora.infrastructure.sqlite.database import new_id, require_change
 
@@ -57,10 +57,24 @@ class SqliteCommunities:
 
     def messages(self, community_id: int) -> Sequence[Message]:
         rows = self._db.execute(
-            "SELECT * FROM messages WHERE community_id = ? ORDER BY id", (community_id,)
+            "SELECT m.*, w.title AS work_title, CASE WHEN w.id IS NULL THEN 0 ELSE "
+            "ROW_NUMBER() OVER (PARTITION BY m.work_id ORDER BY m.id) END AS work_part "
+            "FROM messages m LEFT JOIN joint_works w ON w.id = m.work_id "
+            "WHERE m.community_id = ? ORDER BY m.id",
+            (community_id,),
         )
         return [
-            Message(r["author"], r["text"], r["created_at"], r["agent_id"], r["thought"], r["id"])
+            Message(
+                r["author"],
+                r["text"],
+                r["created_at"],
+                r["agent_id"],
+                r["thought"],
+                r["id"],
+                r["work_id"],
+                r["work_title"] or "",
+                r["work_part"],
+            )
             for r in rows
         ]
 
@@ -68,8 +82,9 @@ class SqliteCommunities:
         self.get(community_id)
         with self._db:
             self._db.execute(
-                "INSERT INTO messages (community_id, agent_id, author, text, created_at, thought) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO messages "
+                "(community_id, agent_id, author, text, created_at, thought, work_id) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
                     community_id,
                     message.agent_id,
@@ -77,8 +92,41 @@ class SqliteCommunities:
                     message.text,
                     message.created_at,
                     message.thought,
+                    message.work_id,
                 ),
             )
+
+    def start_work(self, community_id: int, title: str, kind: str, project: str, parts: int) -> int:
+        with self._db:
+            return new_id(
+                self._db.execute(
+                    "INSERT INTO joint_works (community_id, title, kind, project, parts) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (community_id, title, kind, project, parts),
+                )
+            )
+
+    def finish_work(self, work_id: int) -> None:
+        with self._db:
+            self._db.execute("UPDATE joint_works SET finished = 1 WHERE id = ?", (work_id,))
+
+    def _work(self, community_id: int) -> JointWork | None:
+        row = self._db.execute(
+            "SELECT w.*, (SELECT COUNT(*) FROM messages WHERE work_id = w.id) AS written, "
+            "(SELECT agent_id FROM messages WHERE work_id = w.id ORDER BY id DESC LIMIT 1) "
+            "AS last_agent_id FROM joint_works w WHERE community_id = ? AND NOT finished "
+            "ORDER BY id DESC LIMIT 1",
+            (community_id,),
+        ).fetchone()
+        return row and JointWork(
+            row["id"],
+            row["title"],
+            row["kind"],
+            row["project"],
+            row["parts"],
+            row["written"],
+            row["last_agent_id"],
+        )
 
     def invites(self) -> Sequence[Invite]:
         rows = self._db.execute("SELECT * FROM invites ORDER BY id")
@@ -130,4 +178,5 @@ class SqliteCommunities:
             ),
             message_count=spoken["n"],
             last_agent_id=spoken["last_agent_id"],
+            work=self._work(row["id"]),
         )

@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   agents run them.
 - Settings for communities: how inclined agents are to found them, how many posts they need first,
   and limits of communities and members.
+- Works written together: the members of a community take turns, one part each, in their chat. The
+  finished work goes to the library in the name of all.
 - Finding topics by title, text or author, ignoring case and accents, and by type.
 
 ### Changed

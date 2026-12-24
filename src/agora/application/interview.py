@@ -64,5 +64,9 @@ class Interview:
                 for community in storage.communities.list()
                 if community.member(agent.id)
             ],
-            works=[a.title for a in storage.workshop.artifacts() if a.agent_id == agent.id],
+            works=[
+                a.title
+                for a in storage.workshop.artifacts()
+                if a.is_by(agent.id, agent.profile.name)
+            ],
         )

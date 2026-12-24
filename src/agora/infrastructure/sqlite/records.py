@@ -99,6 +99,7 @@ class SqlitePreferences:
                 row["max_communities"],
                 row["communities_per_agent"],
                 row["max_members"],
+                row["parts_per_work"],
             ),
         )
 
@@ -108,7 +109,8 @@ class SqlitePreferences:
             self._db.execute(
                 "UPDATE settings SET verbosity = ?, pause_seconds = ?, user_name = ?, "
                 "language = ?, disabled_tools = ?, founding = ?, acts_before_founding = ?, "
-                "max_communities = ?, communities_per_agent = ?, max_members = ?",
+                "max_communities = ?, communities_per_agent = ?, max_members = ?, "
+                "parts_per_work = ?",
                 (
                     p.verbosity,
                     p.pause_seconds,
@@ -120,6 +122,7 @@ class SqlitePreferences:
                     p.communities.max_communities,
                     p.communities.communities_per_agent,
                     p.communities.max_members,
+                    p.communities.parts_per_work,
                 ),
             )
 

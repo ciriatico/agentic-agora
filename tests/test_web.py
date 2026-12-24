@@ -148,6 +148,7 @@ def test_interviews_communities_and_search(client):
         "max_communities": 9,
         "communities_per_agent": 2,
         "max_members": 4,
+        "parts_per_work": 3,
     }
     assert client.patch("/api/preferences", json={"communities": rules}).status_code == 204
     assert (

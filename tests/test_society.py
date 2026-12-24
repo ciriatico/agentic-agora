@@ -11,6 +11,7 @@ from agora.application.turn.workshop import Workshop
 from agora.domain.actions import Action
 from agora.domain.communities import CommunityRules, Frequency, Message, Role
 from agora.domain.entities import LifeEventKind, NotFoundError, TopicKind, ValidationError
+from agora.domain.policies import allowed_actions
 from agora.domain.safety import BlockedContentError
 from agora.domain.tools import ToolResult
 
@@ -392,3 +393,46 @@ def test_topics_are_found_by_title_author_and_text(forum):
     assert forum.service.search_topics("PRACA dead") == [square]
     assert len(forum.service.search_topics("host")) == 2
     assert not forum.service.search_topics("praça letters")
+
+
+async def test_members_write_a_work_together(forum):
+    ana, bia, caio = forum.add(), forum.add("Bia"), forum.add("Caio")
+    club = club_of(forum, ana, bia)
+    forum.service.set_community_rules(CommunityRules(parts_per_work=3))
+    forum.storage.workshop.start(ana.id, "A book of my own", None)
+
+    forum.model.wants("write_together", title="Fog", kind="story", project="A trip.", text="One.")
+    await forum.act(ana)
+    work = forum.storage.communities.get(club).work
+    assert (work.title, work.parts, work.written, work.last_agent_id) == ("Fog", 3, 1, ana.id)
+    assert Action.COWRITE not in allowed_to(forum, ana)  # nobody writes two parts in a row
+    assert Action.COWRITE in allowed_to(forum, bia)
+    assert Action.COWRITE not in allowed_to(forum, caio)
+
+    forum.model.answers["text"] = "Two."
+    await forum.act(bia)
+    assert "One." in forum.model.prompts[-1].user and "part 2 of 3" in forum.model.prompts[-1].user
+    assert not forum.storage.workshop.artifacts()
+    forum.model.answers["text"] = "Three."
+    await forum.act(ana)
+    assert any("last part" in p.user for p in forum.model.prompts[-3:])
+
+    [fog] = forum.storage.workshop.artifacts()
+    assert (fog.title, fog.text, fog.author) == ("Fog", "One.\n\nTwo.\n\nThree.", "Ana, Bia")
+    assert fog.community == "Club"
+    parts = [m for m in forum.service.messages(club) if m.work_title]
+    assert [(m.author, m.work_part) for m in parts] == [("Ana", 1), ("Bia", 2), ("Ana", 3)]
+    assert forum.storage.topics.list()[0].kind is TopicKind.ARTIFACT
+    assert LifeEventKind.ARTIFACT in kinds(forum, ana) and LifeEventKind.ARTIFACT in kinds(
+        forum, bia
+    )
+    assert forum.storage.communities.get(club).work is None
+    assert forum.storage.workshop.project(ana.id).text == "A book of my own"
+
+    forum.service.delete_community(club)
+    assert forum.storage.workshop.artifacts()  # the work outlives the community
+
+
+def allowed_to(forum, agent):
+    situation = forum.engine._take_turn._situation(forum.storage.agents.get(agent.id), None)
+    return allowed_actions(situation, forum.desk.rules)
