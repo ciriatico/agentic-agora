@@ -65,10 +65,12 @@ def test_the_first_goals_are_translated():
 def test_every_text_of_the_page_has_a_translation():
     static = SOURCE / "web" / "static"
     literal = r"""(?:'([^']+)'|"([^"]+)")"""
-    entries = re.findall(rf"^  {literal}: {literal},$", (static / "js/pt.js").read_text(), re.M)
+    entries = re.findall(
+        rf"^  {literal}: {literal},$", (static / "scripts/pt.js").read_text(), re.M
+    )
     dictionary = {a or b: c or d for a, b, c, d in entries}
     used = {tool.label for tool in TOOLS} | {tool.description for tool in TOOLS}
-    for path in (static / "js").glob("*.js"):
+    for path in (static / "scripts").glob("*.js"):
         code = path.read_text()
         used |= {a or b for a, b in re.findall(rf"\bt\({literal}", code)}
         used |= {a or b for a, b in re.findall(rf"(?:label|empty): {literal}", code)}

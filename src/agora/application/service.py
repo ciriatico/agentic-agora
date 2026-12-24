@@ -1,9 +1,12 @@
 """What the user can see and do on the forum."""
 
-from collections.abc import Sequence
+import re
+import unicodedata
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from agora.application.engine import ForumEngine
+from agora.application.interview import Interview
 from agora.application.live import LiveStatus, Place
 from agora.application.ports import (
     Event,
@@ -18,7 +21,7 @@ from agora.application.translation import explain
 from agora.application.turn.desk import Desk
 from agora.application.turn.society import Society
 from agora.domain.actions import Action
-from agora.domain.communities import Community, Invite, Message
+from agora.domain.communities import Community, CommunityRules, Invite, Message, Role
 from agora.domain.entities import (
     Agent,
     AgentProfile,
@@ -49,6 +52,7 @@ class Snapshot:
     agents: Sequence[Agent]
     boredom: dict[int, float]  # per agent
     topics: Sequence[Topic]
+    interviews: dict[int, int]  # messages exchanged with each agent
     communities: Sequence[Community]
     invites: Sequence[Invite]
     goals: Sequence[Goal]
@@ -66,6 +70,7 @@ class ForumService:
         desk: Desk,
         society: Society,
         study_forum: StudyForum,
+        interview: Interview,
         engine: ForumEngine,
         save_points: SavePoints,
         publisher: EventPublisher,
@@ -75,6 +80,7 @@ class ForumService:
         self._desk = desk
         self._society = society
         self._study_forum = study_forum
+        self._interview = interview
         self._engine = engine
         self._save_points = save_points
         self._publisher = publisher
@@ -95,6 +101,7 @@ class ForumService:
             agents=agents,
             boredom={a.id: highest_boredom(a, self._desk.rules) for a in agents},
             topics=storage.topics.list(),
+            interviews=storage.interviews.counts(),
             communities=storage.communities.list(),
             invites=storage.communities.invites(),
             goals=storage.goals.list(),
@@ -150,7 +157,33 @@ class ForumService:
         self._storage.agents.get(agent_id)
         return self._storage.agents.events(agent_id)
 
+    # Private conversations with one agent
+
+    def interview(self, agent_id: int) -> Sequence[Message]:
+        self._storage.agents.get(agent_id)
+        return self._storage.interviews.messages(agent_id)
+
+    def ask(self, agent_id: int, question: str) -> None:
+        self._interview.ask(agent_id, question)
+        self._forum_changed()
+        self._engine.request_answer(agent_id)
+
+    def clear_interview(self, agent_id: int) -> None:
+        self._storage.agents.get(agent_id)
+        self._engine.interrupt_place(Place.INTERVIEW, agent_id)
+        self._storage.interviews.clear(agent_id)
+        self._forum_changed()
+
     # Topics
+
+    def search_topics(self, query: str) -> Sequence[int]:
+        """The topics with every word of the query in the title, the posts or the authors."""
+        words = _plain(query).split()
+        texts = {t.id: [t.title] for t in self._storage.topics.list()}
+        for item in self._storage.topics.posts_everywhere():
+            texts[item.topic_id] += [item.post.author, item.post.text]
+        plain = {id: _plain(" ".join(parts)) for id, parts in texts.items()}
+        return [id for id, text in plain.items() if all(word in text for word in words)]
 
     def posts(self, topic_id: int) -> Sequence[Post]:
         self._storage.topics.get(topic_id)
@@ -178,6 +211,15 @@ class ForumService:
     def messages(self, community_id: int) -> Sequence[Message]:
         self._storage.communities.get(community_id)
         return self._storage.communities.messages(community_id)
+
+    def create_community(self, name: str, purpose: str, members: Mapping[int, Role]) -> int:
+        ensure_adults_only(name, purpose)
+        community_id = self._society.create(name, purpose, members)
+        self._forum_changed()
+        return community_id
+
+    def set_community_rules(self, rules: CommunityRules) -> None:
+        self._change_preferences(communities=rules)
 
     def delete_community(self, community_id: int) -> None:
         self._storage.communities.delete(community_id)
@@ -329,3 +371,9 @@ class ForumService:
     def _forum_changed(self) -> None:
         self._publisher.publish(Event(EventKind.FORUM))
         self._engine.notify()
+
+
+def _plain(text: str) -> str:
+    """Without case or accents, so that "praca" finds "Praça"."""
+    letters = unicodedata.normalize("NFD", text.casefold())
+    return re.sub(r"[\u0300-\u036f]", "", letters)

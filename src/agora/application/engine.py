@@ -8,6 +8,7 @@ from collections.abc import Coroutine
 from contextlib import suppress
 from typing import Any
 
+from agora.application.interview import Interview
 from agora.application.live import LiveBoard, Place
 from agora.application.ports import Clock, Storage
 from agora.application.study_forum import StudyForum, StudyRequest
@@ -29,6 +30,7 @@ class ForumEngine:
         storage: Storage,
         take_turn: TakeTurn,
         study_forum: StudyForum,
+        interview: Interview,
         live: LiveBoard,
         clock: Clock,
         rng: random.Random,
@@ -36,6 +38,7 @@ class ForumEngine:
         self._storage = storage
         self._take_turn = take_turn
         self._study_forum = study_forum
+        self._interview = interview
         self._live = live
         self._clock = clock
         self._rng = rng
@@ -71,6 +74,13 @@ class ForumEngine:
         self._live.announce()
         self.notify()
 
+    def request_answer(self, agent_id: int) -> None:
+        """Goes ahead of everything: the user is waiting in front of the screen."""
+        if agent_id not in self._live.status.pending_interviews:
+            self._live.status.pending_interviews.append(agent_id)
+        self._live.announce()
+        self.notify()
+
     def request_study(self, request: StudyRequest) -> None:
         """Goes ahead of the agents, even while the forum is paused."""
         self._studies.append(request)
@@ -86,6 +96,7 @@ class ForumEngine:
     def stop(self) -> None:
         """Pauses the forum and discards everything under way or queued."""
         self._live.status.queue.clear()
+        self._live.status.pending_interviews.clear()
         self._live.show_draw(None)
         self.cancel_studies()
         self._cancel_turn()
@@ -105,6 +116,10 @@ class ForumEngine:
             self._current.cancel()
 
     def _next_job(self) -> Job | None:
+        interviews = self._live.status.pending_interviews
+        while interviews:
+            with suppress(NotFoundError):
+                return self._interview.answer(self._storage.agents.get(interviews.pop(0)))
         if self._studies:
             request = self._studies.popleft()
             self._announce_studies()

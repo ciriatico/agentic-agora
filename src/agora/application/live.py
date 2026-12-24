@@ -26,6 +26,7 @@ class Place(StrEnum):
     COMMUNITY = "community"
     ARTIFACT = "artifact"
     REPORT = "report"
+    INTERVIEW = "interview"  # the id is the agent's
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,7 @@ class LiveStatus:
     title: str = ""
     thought: str = ""
     draft: str = ""
+    pending_interviews: list[int] = field(default_factory=list)  # agents the user questioned
     study_title: str = ""  # set when the anthropologist is at work
     study_progress: str = ""
     pending_studies: list[str] = field(default_factory=list)

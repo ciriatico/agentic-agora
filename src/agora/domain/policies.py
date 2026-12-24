@@ -2,10 +2,10 @@
 
 import random
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from agora.domain.actions import Action
-from agora.domain.communities import Community, power_moves
+from agora.domain.communities import Community, CommunityRules, Frequency, power_moves
 from agora.domain.entities import Agent, Topic
 from agora.domain.goals import Goal
 
@@ -15,14 +15,21 @@ POSTING = frozenset({Action.REPLY, Action.DISCUSS, Action.STORY})
 ACTION_WEIGHT: Mapping[Action, float] = {
     Action.REPLY: 1.2,
     Action.WORK: 0.6,
+    Action.COWRITE: 0.8,
     Action.RESEARCH: 0.6,
     Action.PASS: 0.5,
-    Action.INVITE: 0.4,
-    Action.FOUND: 0.3,
+    Action.INVITE: 0.8,
+    Action.FOUND: 0.6,
     Action.RULE: 0.25,
     Action.CREATE: 0.3,
     Action.LEAVE: 0.1,
     Action.RETHINK: 0.2,
+}
+
+# Applied to founding and inviting: more communities without guests would only be empty rooms.
+FOUNDING_WEIGHT: Mapping[Frequency, float] = {
+    Frequency.RARELY: 0.5,
+    Frequency.OFTEN: 2,
 }
 
 # What the goal favors gets a minimum wish and weighs more in the draw.
@@ -38,13 +45,10 @@ class ForumRules:
     bored_after: int = 6  # recent posts in a topic until the agent tires of it
     max_agents: int = 12  # with one GPU, more would keep each one quiet for too long
     acts_per_child: int = 8  # posts and messages each created agent costs its creator
-    acts_before_founding: int = 4
-    max_communities: int = 5
-    communities_per_agent: int = 3
-    max_members: int = 8
     notes_before_artifact: int = 2  # steps taken before writing the work
     invention_chance: float = 0.3  # of inventing a goal rather than picking one
     max_goals: int = 20  # from then on agents only pick existing ones
+    communities: CommunityRules = field(default_factory=CommunityRules)
 
 
 @dataclass(frozen=True)
@@ -91,6 +95,17 @@ def talkable(agent: Agent, communities: Sequence[Community]) -> list[Community]:
     ]
 
 
+def writable_together(agent: Agent, communities: Sequence[Community]) -> list[Community]:
+    """Where it can start a joint work or add to one. Nobody writes two parts in a row."""
+    return [
+        c
+        for c in communities
+        if c.member(agent.id)
+        and len(c.members) > 1
+        and (c.work is None or c.work.last_agent_id != agent.id)
+    ]
+
+
 def invitable(
     community: Community,
     agents: Sequence[Agent],
@@ -98,7 +113,7 @@ def invitable(
     rules: ForumRules,
 ) -> list[Agent]:
     pending = sum(1 for community_id, _ in invited if community_id == community.id)
-    if len(community.members) + pending >= rules.max_members:
+    if len(community.members) + pending >= rules.communities.max_members:
         return []
     return [
         a
@@ -108,7 +123,7 @@ def invitable(
 
 
 def allowed_actions(s: Situation, rules: ForumRules) -> frozenset[Action]:
-    agent = s.agent
+    agent, limits = s.agent, rules.communities
     newest = max(s.topics, key=lambda t: t.id, default=None)
     can_open = newest is None or newest.post_count >= rules.posts_before_new_topic
     mine = [c for c in s.communities if c.member(agent.id)]
@@ -119,14 +134,16 @@ def allowed_actions(s: Situation, rules: ForumRules) -> frozenset[Action]:
         Action.STORY: can_open,
         Action.TALK: bool(talkable(agent, s.communities)),
         Action.WORK: True,
+        Action.COWRITE: bool(writable_together(agent, s.communities)),
         # An agent only researches again after using what it found.
         Action.RESEARCH: s.has_tools and agent.act_count != s.acts_at_last_research,
         Action.PASS: bool(s.topics),
         Action.RETHINK: s.may_rethink,
-        Action.FOUND: len(s.communities) < rules.max_communities
-        and len(mine) < rules.communities_per_agent
+        Action.FOUND: limits.founding is not Frequency.NEVER
+        and len(s.communities) < limits.max_communities
+        and len(mine) < limits.communities_per_agent
         and not ruled
-        and agent.act_count >= rules.acts_before_founding
+        and agent.act_count >= limits.acts_before_founding
         and len(s.agents) > 1,
         Action.INVITE: any(invitable(c, s.agents, s.invited, rules) for c in ruled),
         Action.RULE: any(power_moves(c, agent.id) for c in ruled),
@@ -142,12 +159,15 @@ def draw_action(
     allowed: frozenset[Action],
     rng: random.Random,
     goal: Goal | None = None,
+    founding: Frequency = Frequency.SOMETIMES,
 ) -> Action:
     """Draws among the wishes, in proportion to their strength and with a push from the goal."""
     favored = goal.favors if goal else frozenset()
 
     def weight(action: Action) -> float:
         desire = desires.get(action, 0) * ACTION_WEIGHT.get(action, 1.0)
+        if action in {Action.FOUND, Action.INVITE}:
+            desire *= FOUNDING_WEIGHT.get(founding, 1.0)
         return max(desire, GOAL_DESIRE) * GOAL_WEIGHT if action in favored else desire
 
     actions = sorted(allowed)

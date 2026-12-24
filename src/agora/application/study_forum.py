@@ -145,7 +145,15 @@ class StudyForum:
     ) -> list[Utterance]:
         place = f'in the private chat of "{community.name}"'
         return [
-            Utterance(m.created_at, m.author, place, m.text, m.thought)
+            Utterance(
+                m.created_at,
+                m.author,
+                f'{place}, as part {m.work_part} of the joint work "{m.work_title}"'
+                if m.work_title
+                else place,
+                m.text,
+                m.thought,
+            )
             for m in self._storage.communities.messages(community.id)
             if wanted(m)
         ]

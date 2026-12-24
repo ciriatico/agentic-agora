@@ -52,6 +52,18 @@ export function openStudyDialog(target = 'forum') {
   open(dialog)
 }
 
+export function openCommunityDialog() {
+  const dialog = $('#community-dialog')
+  $('form', dialog).reset()
+  $('.roles', dialog).replaceChildren(...store.forum.agents.map(agent =>
+    el('label', { class: 'role' }, el('span', {}, agent.name),
+      el('select', { name: `role-${agent.id}` },
+        el('option', { value: '' }, t('Stays out')),
+        el('option', { value: 'member' }, t('Member')),
+        el('option', { value: 'admin' }, t('Administrator'))))))
+  open(dialog)
+}
+
 export function openGoalDialog() {
   const dialog = $('#goal-dialog')
   $('form', dialog).reset()
@@ -95,6 +107,12 @@ export function setupDialogs() {
   setupForm($('#topic-dialog'), async values => {
     const { id } = await api.openTopic(values)
     select('topic', id)
+  })
+  setupForm($('#community-dialog'), async ({ name, purpose, ...roles }) => {
+    const chosen = Object.entries(roles).filter(([, role]) => role)
+    const members = Object.fromEntries(chosen.map(([field, role]) => [field.replace('role-', ''), role]))
+    const { id } = await api.createCommunity({ name, purpose, members })
+    select('community', id)
   })
   setupForm($('#goal-dialog'), async ({ name, description }, form) => {
     const favors = new FormData(form).getAll('favors')

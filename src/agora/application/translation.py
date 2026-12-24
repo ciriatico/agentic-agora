@@ -23,6 +23,15 @@ PORTUGUESE = {
     "considering the invitation to “{community}”": "pensando no convite para “{community}”",
     "using power in “{community}”": "exercendo o poder em “{community}”",
     "leaving a community": "abandonando uma comunidade",
+    "Written together by {authors}, of the community “{community}”.": (
+        "Escrito em conjunto por {authors}, da comunidade “{community}”."
+    ),
+    "“{title}” ({kind}), written together in “{community}”.": (
+        "“{title}” ({kind}), escrita em conjunto em “{community}”."
+    ),
+    "“{title}” is finished and went to the library.": (
+        "“{title}” está pronta e foi para a biblioteca."
+    ),
     "choosing what to write": "escolhendo o que escrever",
     "a personal story": "um relato",
     "a new topic": "um tópico novo",
@@ -72,6 +81,16 @@ PORTUGUESE = {
     " Said: “{speech}”": " Disse: “{speech}”",
     # Notices in the community chats
     "{name} founded the community.": "{name} fundou a comunidade.",
+    "{name} created the community.": "{name} criou a comunidade.",
+    "Made an administrator of “{community}”, created by {host}: {purpose}": (
+        "Virou administrador de “{community}”, criada por {host}: {purpose}"
+    ),
+    "Placed in “{community}”, created by {host}: {purpose}": (
+        "Entrou em “{community}”, criada por {host}: {purpose}"
+    ),
+    "There is already a community called {name}.": "Já existe uma comunidade chamada {name}.",
+    "Choose at least one administrator.": "Escolha pelo menos um administrador.",
+    "the purpose": "o propósito",
     "{name} invited {guest}: “{text}”": "{name} convidou {guest}: “{text}”",
     "{name} accepted the invitation: “{answer}”": "{name} aceitou o convite: “{answer}”",
     "{name} refused the invitation: “{answer}”": "{name} recusou o convite: “{answer}”",

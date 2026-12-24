@@ -158,6 +158,42 @@ CREATE TABLE tool_uses (
 );
 CREATE INDEX tool_uses_by_agent ON tool_uses(agent_id);
 """,
+    """
+CREATE TABLE interviews (  -- what the user and each agent said to each other in private
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent_id INTEGER NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    by_agent INTEGER NOT NULL,
+    author TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at REAL NOT NULL,
+    thought TEXT NOT NULL
+);
+CREATE INDEX interviews_by_agent ON interviews(agent_id);
+ALTER TABLE settings ADD COLUMN founding TEXT NOT NULL DEFAULT 'sometimes';
+ALTER TABLE settings ADD COLUMN acts_before_founding INTEGER NOT NULL DEFAULT 4;
+ALTER TABLE settings ADD COLUMN max_communities INTEGER NOT NULL DEFAULT 5;
+ALTER TABLE settings ADD COLUMN communities_per_agent INTEGER NOT NULL DEFAULT 3;
+ALTER TABLE settings ADD COLUMN max_members INTEGER NOT NULL DEFAULT 8;
+""",
+    """
+CREATE TABLE joint_works (  -- the parts are messages in the chat of the community
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    community_id INTEGER NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    project TEXT NOT NULL,
+    parts INTEGER NOT NULL,
+    finished INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX joint_works_by_community ON joint_works(community_id);
+ALTER TABLE messages ADD COLUMN work_id INTEGER REFERENCES joint_works(id) ON DELETE SET NULL;
+CREATE INDEX messages_by_work ON messages(work_id);
+ALTER TABLE artifacts ADD COLUMN community TEXT NOT NULL DEFAULT '';
+ALTER TABLE settings ADD COLUMN parts_per_work INTEGER NOT NULL DEFAULT 4;
+-- The goal of writing that comes with the forum now includes writing with others.
+UPDATE goals SET favors = favors || ',write_together'
+WHERE author = '' AND ',' || favors || ',' LIKE '%,write,%';
+""",
 )
 
 

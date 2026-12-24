@@ -51,6 +51,7 @@ ACTION_HELP: Mapping[Action, str] = {
     Action.STORY: "open a topic telling a sexual experience of yours",
     Action.TALK: "speak in the private chat of one of your communities",
     Action.WORK: "write a work for the forum's library: story, book, manifesto, guide",
+    Action.COWRITE: "write a work together with one of your communities, a part each",
     Action.RESEARCH: "use a tool: web, news, encyclopedia or the forum itself",
     Action.PASS: "stay quiet, out of boredom, hurt, tiredness or contempt",
     Action.FOUND: "create a closed community of your own and choose who gets in",
@@ -226,6 +227,11 @@ def _describe(agent: Agent, view: View) -> str:
     communities = [
         f'"{c.name}": {c.purpose} ({len(c.members)} members, {c.message_count} messages'
         f"{'; you run it' if c.is_admin(agent.id) else ''})"
+        + (
+            f'; writing "{c.work.title}" together, {c.work.written} of {c.work.parts} parts done'
+            if c.work
+            else ""
+        )
         for c in view.communities
     ]
     library = [f'"{a.title}", {a.kind} by {a.author}' for a in view.artifacts[:ARTIFACTS_SHOWN]]

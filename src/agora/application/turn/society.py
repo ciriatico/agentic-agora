@@ -1,5 +1,7 @@
 """Life in the communities."""
 
+from collections.abc import Mapping
+
 from agora.application.live import Phase
 from agora.application.prompts import society as prompts
 from agora.application.turn.desk import Desk
@@ -13,7 +15,7 @@ from agora.domain.communities import (
     power_moves,
     successor,
 )
-from agora.domain.entities import Agent, LifeEventKind
+from agora.domain.entities import Agent, LifeEventKind, ValidationError, required_text
 from agora.domain.policies import invitable
 
 
@@ -39,7 +41,9 @@ class Society:
                 agent, LifeEventKind.SILENCE, desk.say("Wanted to found a community and gave up.")
             )
             return
-        community_id = desk.storage.communities.add(plan.name, plan.purpose, agent.id, desk.clock())
+        community_id = desk.storage.communities.add(
+            plan.name, plan.purpose, [(agent.id, Role.ADMIN)], desk.clock()
+        )
         desk.record(agent, LifeEventKind.FOUNDED, f"“{plan.name}”: {plan.purpose}")
         self._announce(
             community_id, desk.say("{name} founded the community.", name=agent.profile.name)
@@ -48,6 +52,33 @@ class Society:
             community = desk.storage.communities.get(community_id)
             self._send_invite(agent, community, guests[plan.guest], plan.invite)
         desk.live.saved()
+
+    def create(self, name: str, purpose: str, members: Mapping[int, Role]) -> int:
+        """Created by the user, who only chooses the start: from then on the agents run it."""
+        desk = self._desk
+        name = required_text(name, "the name", 60)
+        purpose = required_text(purpose, "the purpose", 400)
+        if name.casefold() in (c.name.casefold() for c in desk.storage.communities.list()):
+            raise ValidationError("There is already a community called {name}.", name=name)
+        if Role.ADMIN not in members.values():
+            raise ValidationError("Choose at least one administrator.")
+        agents = [desk.storage.agents.get(id) for id in members]
+        community_id = desk.storage.communities.add(
+            name, purpose, list(members.items()), desk.clock()
+        )
+        host = desk.storage.preferences.get().user_name
+        for agent in agents:
+            story = desk.say(
+                "Made an administrator of “{community}”, created by {host}: {purpose}"
+                if members[agent.id] is Role.ADMIN
+                else "Placed in “{community}”, created by {host}: {purpose}",
+                community=name,
+                host=host,
+                purpose=purpose,
+            )
+            desk.record(agent, LifeEventKind.JOINED, story)
+        self._announce(community_id, desk.say("{name} created the community.", name=host))
+        return community_id
 
     async def invite(self, agent: Agent) -> None:
         desk = self._desk

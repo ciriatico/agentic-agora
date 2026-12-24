@@ -18,9 +18,12 @@ class Desk:
     generator: Generator
     live: LiveBoard
     toolbox: Toolbox
-    rules: ForumRules
     clock: Clock
     rng: random.Random
+
+    @property
+    def rules(self) -> ForumRules:
+        return ForumRules(communities=self.storage.preferences.get().communities)
 
     def say(self, template: str, **values: object) -> str:
         """A text for the user to read, in the language of the forum."""

@@ -9,6 +9,7 @@ from agora.domain.entities import LifeEventKind
 from agora.infrastructure.sqlite.agents import SqliteAgents
 from agora.infrastructure.sqlite.communities import SqliteCommunities
 from agora.infrastructure.sqlite.goals import SqliteGoals
+from agora.infrastructure.sqlite.interviews import SqliteInterviews
 from agora.infrastructure.sqlite.records import SqlitePreferences, SqliteReports, SqliteToolLog
 from agora.infrastructure.sqlite.topics import SqliteTopics
 from agora.infrastructure.sqlite.workshop import SqliteWorkshop
@@ -16,6 +17,7 @@ from agora.infrastructure.sqlite.workshop import SqliteWorkshop
 HAPPENINGS = (
     "topics",
     "communities",
+    "interviews",
     "followers",
     "projects",
     "artifacts",
@@ -31,6 +33,7 @@ class SqliteStorage:
         self.agents = SqliteAgents(db)
         self.topics = SqliteTopics(db)
         self.communities = SqliteCommunities(db)
+        self.interviews = SqliteInterviews(db)
         self.goals = SqliteGoals(db)
         self.workshop = SqliteWorkshop(db)
         self.tool_log = SqliteToolLog(db)

@@ -13,6 +13,8 @@ const speakButton = agent => button(`speak-${agent.id}`, t('Speak'), () => attem
   disabled: !agent.active || isActing(agent) || store.forum.live.queue.includes(agent.id),
 })
 
+const talkButton = agent => button(`talk-${agent.id}`, t('Talk'), () => select('interview', agent.id))
+
 const thoughtNow = agent => isActing(agent) && store.forum.live.thought
   && el('p', { class: 'thought' }, store.forum.live.thought)
 
@@ -26,7 +28,7 @@ function rosterEntry(agent) {
     el('button', { type: 'button', class: 'item', 'data-key': `roster-${agent.id}`, 'aria-expanded': String(opened), onclick: open },
       face(expressionOf(agent)),
       el('span', {}, el('b', {}, agent.name), el('span', { class: 'muted' }, describeAgent(agent)))),
-    opened && el('div', { class: 'actions' }, speakButton(agent),
+    opened && el('div', { class: 'actions' }, speakButton(agent), talkButton(agent),
       button(`profile-${agent.id}`, t('See profile'), () => select('agent', agent.id))))
 }
 
@@ -91,7 +93,7 @@ export function profile(agent, events) {
       el('div', {}, el('h2', {}, agent.name),
         el('div', { class: 'muted' }, describeLife(agent)),
         el('div', { class: 'agent-status' }, describeAgent(agent)),
-        el('div', { class: 'actions' }, speakButton(agent),
+        el('div', { class: 'actions' }, talkButton(agent), speakButton(agent),
           button(`edit-${agent.id}`, t('Edit'), () => openAgentDialog(agent)),
           button(`study-${agent.id}`, t('Request study'), () => openStudyDialog(`agent:${agent.id}`)),
           button(`delete-${agent.id}`, t('Delete'), () => confirmDelete(agent)))),

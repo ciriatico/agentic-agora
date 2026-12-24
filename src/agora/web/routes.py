@@ -18,6 +18,7 @@ from agora.web.schemas import (
     ActiveIn,
     AgentIn,
     AssignIn,
+    CommunityIn,
     CreatedOut,
     EnabledIn,
     EngineIn,
@@ -117,6 +118,8 @@ async def change_preferences(body: PreferencesIn, service: Service) -> None:
         service.set_verbosity(body.verbosity)
     if body.pause_seconds is not None:
         service.set_pause(body.pause_seconds)
+    if body.communities is not None:
+        service.set_community_rules(body.communities.to_rules())
 
 
 @router.post("/reset", status_code=204)
@@ -179,6 +182,26 @@ async def agent_history(agent_id: int, service: Service) -> list[dict[str, Any]]
     return [asdict(e) for e in service.history(agent_id)]
 
 
+@router.get("/agents/{agent_id}/interview")
+async def list_interview(agent_id: int, service: Service) -> list[dict[str, Any]]:
+    return [asdict(m) for m in service.interview(agent_id)]
+
+
+@router.post("/agents/{agent_id}/interview", status_code=202)
+async def ask(agent_id: int, body: PostIn, service: Service) -> None:
+    service.ask(agent_id, body.text)
+
+
+@router.delete("/agents/{agent_id}/interview", status_code=204)
+async def clear_interview(agent_id: int, service: Service) -> None:
+    service.clear_interview(agent_id)
+
+
+@router.get("/topics")
+async def search_topics(search: str, service: Service) -> list[int]:
+    return list(service.search_topics(search))
+
+
 @router.post("/topics", status_code=201)
 async def open_topic(body: TopicIn, service: Service) -> CreatedOut:
     return CreatedOut(id=service.open_topic(body.title, body.text))
@@ -197,6 +220,11 @@ async def list_posts(topic_id: int, service: Service) -> list[dict[str, Any]]:
 @router.post("/topics/{topic_id}/posts", status_code=201)
 async def reply(topic_id: int, body: PostIn, service: Service) -> None:
     service.reply(topic_id, body.text)
+
+
+@router.post("/communities", status_code=201)
+async def create_community(body: CommunityIn, service: Service) -> CreatedOut:
+    return CreatedOut(id=service.create_community(body.name, body.purpose, body.members))
 
 
 @router.get("/communities/{community_id}/messages")

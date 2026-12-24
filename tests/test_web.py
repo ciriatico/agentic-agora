@@ -19,11 +19,12 @@ def client(tmp_path):
 
 def test_serves_the_page_and_its_modules(client):
     assert "Agentic Agora" in client.get("/").text
-    assert "javascript" in client.get("/js/main.js").headers["content-type"]
+    assert client.get("/scripts/main.js").headers["cache-control"] == "no-cache"
+    assert "javascript" in client.get("/scripts/main.js").headers["content-type"]
 
 
 def test_every_image_and_font_of_the_page_is_served(client):
-    texts = [client.get(path).text for path in ("/", "/styles.css")]
+    texts = [client.get(path).text for path in ("/", "/style.css")]
     assets = set(re.findall(r'"(/(?:brand|fonts)/[^"]+)"', "".join(texts)))
     faces = {"speaking", "thinking", "listening", "quiet", "bored", "anthropologist"}
     assets |= {f"/brand/faces/{face}.svg" for face in faces}
@@ -124,3 +125,35 @@ def test_verbosity(client):
     assert client.patch("/api/preferences", json={"verbosity": "line"}).status_code == 204
     assert client.patch("/api/preferences", json={"verbosity": "huge"}).status_code == 422
     assert client.post("/api/agents", json={**AGENT, "verbosity": "free"}).status_code == 201
+
+
+def test_interviews_communities_and_search(client):
+    assert client.post("/api/agents/1/interview", json={"text": "Why?"}).status_code == 202
+    assert client.get("/api/agents/1/interview").json()[0]["text"] == "Why?"
+    assert client.delete("/api/agents/1/interview").status_code == 204
+    assert client.post("/api/agents/99/interview", json={"text": "Why?"}).status_code == 404
+
+    community = {"name": "Club", "purpose": "Laugh", "members": {"1": "admin", "2": "member"}}
+    assert client.post("/api/communities", json=community).status_code == 201
+    assert client.post("/api/communities", json=community).status_code == 422
+    unknown = {**community, "name": "Other", "members": {"99": "admin"}}
+    assert client.post("/api/communities", json=unknown).status_code == 404
+
+    client.post("/api/topics", json={"title": "Letters", "text": "Hi"})
+    assert client.get("/api/topics", params={"search": "letters"}).json() == [1]
+
+    rules = {
+        "founding": "often",
+        "acts_before_founding": 0,
+        "max_communities": 9,
+        "communities_per_agent": 2,
+        "max_members": 4,
+        "parts_per_work": 3,
+    }
+    assert client.patch("/api/preferences", json={"communities": rules}).status_code == 204
+    assert (
+        client.patch(
+            "/api/preferences", json={"communities": {**rules, "max_members": 1}}
+        ).status_code
+        == 422
+    )

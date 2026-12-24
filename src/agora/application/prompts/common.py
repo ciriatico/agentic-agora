@@ -97,6 +97,10 @@ def chat(agent: Agent, name: str, messages: Sequence[Message], limit: int) -> st
     return "\n\n".join([f'Private chat of the community "{name}"', *shown])
 
 
+def conversation(agent: Agent, messages: Sequence[Message]) -> str:
+    return "\n\n".join(_line(agent, m) for m in messages)
+
+
 def findings(use: ToolUse | None) -> str:
     """What the agent has just looked up, to be used in what it writes next."""
     if use is None or not use.results:
@@ -173,4 +177,6 @@ def clean_signature(text: str, author: str) -> str:
 
 def _line(agent: Agent, item: Post | Message) -> str:
     you = " (you)" if item.agent_id == agent.id else ""
-    return f"[{item.author}{you}]\n{item.text}"
+    work = item.work_title if isinstance(item, Message) else ""
+    part = f' (part of "{work}", which the members are writing together)' if work else ""
+    return f"[{item.author}{you}]{part}\n{item.text}"

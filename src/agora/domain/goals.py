@@ -13,6 +13,7 @@ ACTIVITIES = (
     Action.DISCUSS,
     Action.STORY,
     Action.WORK,
+    Action.COWRITE,
     Action.RESEARCH,
     Action.TALK,
 )

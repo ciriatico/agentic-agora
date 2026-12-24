@@ -1,7 +1,7 @@
 import { api, attempt } from './api.js'
 import { agentBackstage, profile } from './agents.js'
 import { openStudyDialog } from './dialogs.js'
-import { ACTIVITIES, WISHES } from './kinds.js'
+import { ACTIVITIES, KINDS, WISHES } from './kinds.js'
 import { renderSaves } from './saves.js'
 import { $, avatar, button, el, face, formatTime, plural, render, toggle } from './dom.js'
 import { t } from './i18n.js'
@@ -29,13 +29,14 @@ const top = (front, title = t('Backstage')) => row(
   store.backstage ? front : [...[front].flat(), el('p', {}, backstageSwitch())],
   [el('div', { class: 'heading' }, el('h2', {}, title), backstageSwitch()), el('p', { class: 'muted' }, t('Only you see this side.'))])
 
-function postRow({ author, agent_id: agentId, text, thought }, when, { expression, level, linked, live, key }) {
+function postRow({ author, agent_id: agentId, text, thought, work_title: title, work_part: part }, when, { expression, level, linked, live, key }) {
   const agent = agentById(agentId)
   const name = agent ? button(key, author, () => select('agent', agentId), { class: 'name' }) : el('b', {}, author)
   return row(
     el('article', { class: ['post step', `level-${level}`, linked && 'linked', live && 'live'].filter(Boolean).join(' ') },
       el('div', { class: 'bubble' }, avatar(author, agentId, expression),
-        el('div', {}, el('header', {}, name, el('span', { class: 'muted' }, when)),
+        el('div', {}, el('header', {}, name, el('span', { class: 'muted' }, when),
+          title && el('span', { class: 'badge' }, t('“{title}”, part {part}', { title, part }))),
           el('p', { id: live && 'draft' }, text)))),
     thought && el('p', { class: 'thought' }, el('span', {}, t('{name} thinks:', { name: author })), ' ', thought))
 }
@@ -48,7 +49,7 @@ function thread() {
   const items = [...said]
   if (writer) items.push({ author: writer.name, agent_id: writer.id, text: live.draft, thought: live.thought, live: true })
   // In a community, whatever no agent wrote is a system notice.
-  const isVoice = item => Boolean(item.agent_id) || store.selected.kind === 'topic'
+  const isVoice = item => Boolean(item.agent_id) || store.selected.kind !== 'community'
   let voices = 0
   return items.map((item, i) => {
     if (!isVoice(item)) return row(el('p', { class: 'notice muted' }, item.text))
@@ -98,6 +99,10 @@ const origin = goal => (goal.author
   ? t(goal.agent_id ? 'Created by {author}, an agent.' : 'Created by {author}.', goal)
   : t('Came with the forum.'))
 
+const openers = () => [
+  t('What have you been discussing?'), t('What do you believe in?'), t('Who do you get along with here, and who not?'),
+]
+
 const VIEWS = {
   topic(topic) {
     const opener = store.content?.[0]?.author
@@ -121,6 +126,7 @@ const VIEWS = {
         el('p', { class: 'members' }, ...community.members.map(({ agent_id: id, name, role }) =>
           member(id, name, role === 'admin' && el('span', { class: 'badge tension' }, t('Admin'))))),
         el('p', { class: 'muted' }, t('Only the members read this.'), invited && ` ${t('Unanswered invitation: {names}', { names: invited })}`),
+        community.work && el('p', {}, t('Writing together: “{title}”, {written} of {parts} parts.', community.work)),
       ]),
       ...thread(), drawRow(),
     ]
@@ -129,9 +135,31 @@ const VIEWS = {
     if (!artifact) return [heading(store.forum.live.title), draftText()]
     return [
       heading(artifact.title, confirmed(t('Remove this work from the library?'), () => api.deleteArtifact(artifact.id))),
-      el('p', { class: 'muted' }, t('{kind}, by {author}, {time}. Project: {project}', { ...artifact, time: formatTime(artifact.created_at) })),
+      el('p', { class: 'muted' }, t('{kind}, by {author}, {time}. Project: {project}', { ...artifact, time: formatTime(artifact.created_at) }),
+        artifact.community && ` ${t('Written together in “{community}”.', artifact)}`),
       store.content && el('div', { class: 'report' }, store.content.text),
       isDraftSelected() && draftText(),
+    ]
+  },
+  interview(agent) {
+    const { name } = agent
+    const waiting = store.forum.live.pending_interviews.includes(agent.id)
+    const said = store.content ?? []
+    return [
+      top([
+        el('div', { class: 'heading' }, face(expressionOf(agent)), el('h2', {}, t('Talk with {name}', agent)),
+          button('back-to-profile', t('See profile'), () => select('agent', agent.id)),
+          said.length > 0 && button('clear-interview', t('Erase'), confirmed(
+            t('Erase this conversation with {name}?', agent), async () => {
+              await api.clearInterview(agent.id)
+              select('interview', agent.id)
+            }))),
+        el('p', { class: 'muted' }, t('Only you two read this. {name} remembers the forum here, but does not take this conversation back to it.', agent)),
+        store.content && !said.length && el('div', { class: 'actions' }, ...openers().map((question, i) =>
+          button(`opener-${i}`, question, () => attempt(api.ask(agent.id, question))))),
+      ]),
+      ...thread(),
+      waiting && row(el('p', { class: 'notice muted' }, t('{name} answers as soon as the current turn ends.', { name }))),
     ]
   },
   agent: agent => {
@@ -217,13 +245,13 @@ function emptyMessage() {
 }
 
 /** What the agents say or are has a side that only the user sees. */
-const SPLIT = new Set(['topic', 'community', 'agent'])
+const SPLIT = new Set(['topic', 'community', 'agent', 'interview'])
 
 /** Settings with fields are fixed in the page, so that updates never touch what is being typed. */
 function showFixedPage(change) {
   const id = store.selected?.kind === 'setting' && store.selected.id
   for (const page of document.querySelectorAll('.fixed-page')) page.hidden = page.dataset.setting !== id
-  const fixed = id === 'general' || id === 'saves'
+  const fixed = Boolean(id) && Boolean($(`.fixed-page[data-setting=${id}]`))
   $('#reader').hidden = fixed
   if (id === 'saves' && change === 'selection') attempt(renderSaves())
   return fixed
@@ -233,14 +261,17 @@ export function renderReader(change) {
   const { selected } = store
   const split = SPLIT.has(selected?.kind)
   document.body.dataset.backstage = split && store.backstage ? 'on' : 'off'
-  $('#reply').hidden = !selectedItem('topic')
+  const talking = selectedItem('interview')
+  $('#reply').hidden = !talking && !selectedItem('topic')
+  $('#reply').elements.text.placeholder = talking ? t('Ask {name} something', talking) : t('The agents will read what you write')
+  $('#reply button').textContent = talking ? t('Send') : t('Publish')
   if (showFixedPage(change)) return
   if (!selected) return render($('#reader'), el('div', { class: 'front empty' }, emptyMessage()))
   const show = () => {
     const parts = VIEWS[selected.kind](selectedItem(selected.kind)).filter(Boolean)
     render($('#reader'), ...(split ? parts : [el('div', { class: 'front' }, ...parts)]))
   }
-  if (selected.kind === 'topic' || selected.kind === 'community') {
+  if (KINDS[selected.kind].grows) {
     keepAtBottom(change === 'selection', show)
   } else {
     const open = [...document.querySelectorAll('#reader details')].map(details => details.open)
@@ -255,15 +286,26 @@ export function renderDraft() {
   if (draft) keepAtBottom(false, () => { draft.textContent = store.forum.live.draft })
 }
 
+/** In a private conversation Enter sends, as in any chat. Shift+Enter starts a new line. */
+function sendOnEnter(event) {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing || store.selected?.kind !== 'interview') return
+  event.preventDefault()
+  event.currentTarget.form.requestSubmit()
+}
+
 export function setupReply() {
+  $('#reply').elements.text.addEventListener('keydown', sendOnEnter)
   $('#reply').addEventListener('submit', async event => {
     event.preventDefault()
     const field = event.target.elements.text
-    if (!field.value.trim()) return
+    const text = field.value
+    if (!text.trim()) return
+    const send = store.selected.kind === 'interview' ? api.ask : api.reply
+    field.value = '' // at once, so that a second Enter does not send it again
     try {
-      await api.reply(store.selected.id, field.value)
-      field.value = ''
+      await send(store.selected.id, text)
     } catch (error) {
+      field.value ||= text
       alert(error.message)
     }
   })

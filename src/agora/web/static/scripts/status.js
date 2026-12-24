@@ -7,6 +7,7 @@ const WRITING = {
   topic: live => (live.place_id ? t('writing in “{title}”', live) : t('opening {title}', live)),
   community: live => t('speaking privately in “{title}”', live),
   artifact: live => t('writing a work: {title}', live),
+  interview: () => t('answering you in private'),
   report: live => t('writing the report: {title}', live),
 }
 
@@ -86,6 +87,9 @@ export function renderStatus() {
   showValue('#language', store.forum.language)
   showValue('#pause', store.forum.pause_seconds)
   showValue('#user-name', store.forum.user_name)
+  for (const field of ruleFields()) {
+    if (document.activeElement !== field) field.value = store.forum.community_rules[field.name]
+  }
   $('#toggle').textContent = live.running ? t('Pause') : t('Start')
   const problem = store.connected ? live.error : t("No connection to the forum's server. Reconnecting.")
   $('#alert').textContent = problem
@@ -94,7 +98,23 @@ export function renderStatus() {
   $('#model').textContent = model.split('/').pop() + speed
 }
 
+const ruleFields = () => document.querySelectorAll('#community-rules [name]')
+
+/** Numbers outside the limits of the field go to the nearest one. */
+function readRule(field) {
+  if (field.type !== 'number') return field.value
+  const value = Math.round(Number(field.value) || 0)
+  return Math.min(Number(field.max), Math.max(Number(field.min), value))
+}
+
+function saveRules() {
+  const communities = Object.fromEntries([...ruleFields()].map(field => [field.name, readRule(field)]))
+  for (const field of ruleFields()) field.value = communities[field.name]
+  attempt(api.setPreferences({ communities }))
+}
+
 export function setupStatus() {
+  $('#community-rules').addEventListener('change', saveRules)
   $('#toggle').addEventListener('click', () => store.forum && attempt(api.setRunning(!store.forum.live.running)))
   $('#verbosity').addEventListener('change', event => attempt(api.setPreferences({ verbosity: event.target.value })))
   $('#language').addEventListener('change', event => attempt(api.setPreferences({ language: event.target.value })))

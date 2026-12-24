@@ -11,6 +11,7 @@ class Action(StrEnum):
     STORY = "tell_story"
     TALK = "chat"
     WORK = "write"
+    COWRITE = "write_together"
     RESEARCH = "research"
     PASS = "stay_quiet"
     FOUND = "found_community"

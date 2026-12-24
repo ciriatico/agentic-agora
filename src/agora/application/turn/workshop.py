@@ -65,7 +65,7 @@ class Workshop:
         desk = self._desk
         desk.live.enter(Phase.WORKING, desk.say("choosing what to write"))
         artifacts = desk.storage.workshop.artifacts()
-        own = [a for a in artifacts if a.agent_id == agent.id]
+        own = [a for a in artifacts if a.agent_id == agent.id and not a.community]
         prompt = prompts.project_prompt(agent, goal, artifacts, own)
         text, artifact_id = prompts.parse_project(await desk.generator.generate(prompt), own)
         if not text:
