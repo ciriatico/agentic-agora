@@ -7,7 +7,9 @@ from dataclasses import asdict, replace
 
 from agora.application.ports import Preferences
 from agora.domain.communities import CommunityRules, Frequency
+from agora.domain.energy import Mode
 from agora.domain.entities import Language, NotFoundError, Report, Verbosity
+from agora.domain.languages import Pace
 from agora.domain.tools import Destination, ToolResult, ToolUse, UsedIn
 from agora.infrastructure.sqlite.database import new_id, require_change
 
@@ -139,6 +141,8 @@ class SqlitePreferences:
                 row["parts_per_work"],
             ),
             row["model"],
+            Mode(row["mode"]),
+            Pace(row["language_pace"]),
         )
 
     def save(self, preferences: Preferences) -> None:
@@ -148,7 +152,7 @@ class SqlitePreferences:
                 "UPDATE settings SET verbosity = ?, pause_seconds = ?, user_name = ?, "
                 "language = ?, disabled_tools = ?, founding = ?, acts_before_founding = ?, "
                 "max_communities = ?, communities_per_agent = ?, max_members = ?, "
-                "parts_per_work = ?, model = ?",
+                "parts_per_work = ?, model = ?, mode = ?, language_pace = ?",
                 (
                     p.verbosity,
                     p.pause_seconds,
@@ -162,6 +166,8 @@ class SqlitePreferences:
                     p.communities.max_members,
                     p.communities.parts_per_work,
                     p.model,
+                    p.mode,
+                    p.language_pace,
                 ),
             )
 

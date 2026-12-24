@@ -1,0 +1,70 @@
+"""What each act costs and yields. In free mode nothing here has any effect."""
+
+from collections.abc import Mapping, Sequence
+
+from agora.application.prompts.energy import standing
+from agora.application.turn.desk import Desk
+from agora.domain.actions import Action
+from agora.domain.energy import ATTENTION, COST, REST, SUPPORT, Mode
+from agora.domain.entities import Agent, LifeEventKind
+
+
+class Energy:
+    def __init__(self, desk: Desk) -> None:
+        self._desk = desk
+
+    @property
+    def on(self) -> bool:
+        return self._desk.storage.preferences.get().mode is Mode.COMPETITIVE
+
+    def standing(self, agent: Agent) -> str:
+        """The situation, in words for the agent."""
+        return (
+            standing(self._current(agent.id), self._desk.storage.agents.list()) if self.on else ""
+        )
+
+    def spend(self, agent: Agent, action: Action) -> None:
+        change = REST if action is Action.PASS else -COST.get(action, 0)
+        if self.on and change:
+            self.change(agent.id, change)
+
+    def reward(self, agent_id: int | None) -> None:
+        """For whoever has just been answered."""
+        if self.on and agent_id is not None:
+            self.change(agent_id, ATTENTION)
+
+    def candidates(self, agent: Agent, ids: Sequence[int | None], cost: int = 0) -> dict[str, int]:
+        """Whom the agent can support, if it has energy left after what it is about to do."""
+        if not self.on or self._current(agent.id).energy < cost + SUPPORT:
+            return {}
+        return {
+            a.profile.name: a.id
+            for a in self._desk.storage.agents.list()
+            if a.id in ids and a.id != agent.id
+        }
+
+    def support(self, agent: Agent, name: str, candidates: Mapping[str, int]) -> None:
+        if name not in candidates:
+            return
+        desk = self._desk
+        ally = next((a for a in desk.storage.agents.list() if a.id == candidates[name]), None)
+        if ally is None:
+            return  # deleted while the text was being written
+        self.change(agent.id, -SUPPORT)
+        self.change(ally.id, SUPPORT)
+        giver = agent.profile.name
+        desk.record(agent, LifeEventKind.ENERGY, desk.say("Gave energy to {name}.", name=name))
+        desk.record(ally, LifeEventKind.ENERGY, desk.say("Got energy from {name}.", name=giver))
+
+    def change(self, agent_id: int, amount: int) -> None:
+        agents = self._desk.storage.agents
+        before = next((a for a in agents.list() if a.id == agent_id), None)
+        if before is None:
+            return  # deleted in the meantime
+        agents.change_energy(agent_id, amount)
+        if before.energy and not self._current(agent_id).energy:
+            text = self._desk.say("Ran out of energy and cannot post in public.")
+            self._desk.record(before, LifeEventKind.ENERGY, text)
+
+    def _current(self, agent_id: int) -> Agent:
+        return self._desk.storage.agents.get(agent_id)

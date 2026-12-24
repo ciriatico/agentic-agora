@@ -5,7 +5,7 @@ import { $, button, el, face, formatTime, plural, render, toggle } from './dom.j
 import { eventEntry } from './history.js'
 import { t } from './i18n.js'
 import { fillModels } from './models.js'
-import { describeAgent, expressionOf, isActing } from './status.js'
+import { describeAgent, describeEnergy, expressionOf, isActing } from './status.js'
 import { agentById, goalOf, select, store } from './store.js'
 
 let openedInRoster = null // id of the agent whose buttons show beside the conversations
@@ -28,7 +28,7 @@ function rosterEntry(agent) {
   return el('div', { class: 'present', 'data-open': opened },
     el('button', { type: 'button', class: 'item', 'data-key': `roster-${agent.id}`, 'aria-expanded': String(opened), onclick: open },
       face(expressionOf(agent)),
-      el('span', {}, el('b', {}, agent.name), el('span', { class: 'muted' }, describeAgent(agent)))),
+      el('span', {}, el('b', {}, agent.name), el('span', { class: 'muted' }, describeAgent(agent) + describeEnergy(agent)))),
     opened && el('div', { class: 'actions' }, speakButton(agent), talkButton(agent),
       button(`profile-${agent.id}`, t('See profile'), () => select('agent', agent.id))))
 }
@@ -49,6 +49,13 @@ function describeLife(agent) {
     agent.change_count && t('changed {times}×', { times: agent.change_count }),
     agent.boredom > 0 && t('boredom {percent}%', { percent: Math.round(agent.boredom * 100) }),
   ].filter(Boolean).join(' · ')
+}
+
+function energyMeter({ energy }) {
+  const { mode, max_energy: most } = store.forum
+  if (mode !== 'competitive') return null
+  return el('div', { class: 'energy' }, el('span', { class: 'muted' }, t('Energy: {energy} of {most}', { energy, most })),
+    el('span', { class: 'pips', 'aria-hidden': 'true' }, ...Array.from({ length: most }, (_, i) => el('i', { class: i < energy && 'full' }))))
 }
 
 function goalLine(agent) {
@@ -94,6 +101,7 @@ export function profile(agent, events) {
       el('div', {}, el('h2', {}, agent.name),
         el('div', { class: 'muted' }, describeLife(agent)),
         el('div', { class: 'agent-status' }, describeAgent(agent)),
+        energyMeter(agent),
         el('div', { class: 'actions' }, talkButton(agent), speakButton(agent),
           button(`edit-${agent.id}`, t('Edit'), () => openAgentDialog(agent)),
           button(`study-${agent.id}`, t('Request study'), () => openStudyDialog(`agent:${agent.id}`)),

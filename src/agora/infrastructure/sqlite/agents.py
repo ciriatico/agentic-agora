@@ -1,6 +1,7 @@
 import sqlite3
 from collections.abc import Iterable, Sequence
 
+from agora.domain.energy import MOST
 from agora.domain.entities import (
     Agent,
     AgentProfile,
@@ -79,6 +80,16 @@ class SqliteAgents:
     def set_memory(self, agent_id: int, memory: str) -> None:
         self._change("UPDATE agents SET memory = ? WHERE id = ?", (memory, agent_id))
 
+    def change_energy(self, agent_id: int, amount: int) -> None:
+        self._change(
+            "UPDATE agents SET energy = MAX(0, MIN(?, energy + ?)) WHERE id = ?",
+            (MOST, amount, agent_id),
+        )
+
+    def reset_energy(self, energy: int) -> None:
+        with self._db:
+            self._db.execute("UPDATE agents SET energy = ?", (energy,))
+
     def record_turn(self, agent_id: int, at: float) -> None:
         self._change("UPDATE agents SET last_turn_at = ? WHERE id = ?", (at, agent_id))
 
@@ -148,6 +159,7 @@ class SqliteAgents:
             change_count=row["change_count"],
             message_count=row["message_count"],
             recent_topic_ids=tuple(r["topic_id"] for r in recent),
+            energy=row["energy"],
         )
 
 

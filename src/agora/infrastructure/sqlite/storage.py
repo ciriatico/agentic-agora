@@ -5,11 +5,13 @@ Queries are synchronous on purpose: the database is small and local, and each ta
 
 import sqlite3
 
+from agora.domain.energy import START
 from agora.domain.entities import LifeEventKind
 from agora.infrastructure.sqlite.agents import SqliteAgents
 from agora.infrastructure.sqlite.communities import SqliteCommunities
 from agora.infrastructure.sqlite.goals import SqliteGoals
 from agora.infrastructure.sqlite.interviews import SqliteInterviews
+from agora.infrastructure.sqlite.languages import SqliteLanguages
 from agora.infrastructure.sqlite.records import SqlitePreferences, SqliteReports, SqliteToolLog
 from agora.infrastructure.sqlite.topics import SqliteTopics
 from agora.infrastructure.sqlite.workshop import SqliteWorkshop
@@ -37,6 +39,7 @@ class SqliteStorage:
         self.goals = SqliteGoals(db)
         self.workshop = SqliteWorkshop(db)
         self.tool_log = SqliteToolLog(db)
+        self.languages = SqliteLanguages(db)
         self.reports = SqliteReports(db)
         self.preferences = SqlitePreferences(db)
 
@@ -44,10 +47,11 @@ class SqliteStorage:
         with self._db:
             # Back to the last persona that was not the agent's own doing.
             self._db.execute(
-                "UPDATE agents SET memory = '', last_turn_at = NULL, persona = COALESCE("
+                "UPDATE agents SET memory = '', last_turn_at = NULL, energy = ?, "
+                "persona = COALESCE("
                 "(SELECT persona FROM life_events WHERE agent_id = agents.id AND kind IN (?, ?) "
                 "ORDER BY id DESC LIMIT 1), persona)",
-                (LifeEventKind.BIRTH, LifeEventKind.EDIT),
+                (START, LifeEventKind.BIRTH, LifeEventKind.EDIT),
             )
             for table in HAPPENINGS:
                 self._db.execute(f"DELETE FROM {table}")

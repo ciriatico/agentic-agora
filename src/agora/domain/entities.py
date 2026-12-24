@@ -90,6 +90,7 @@ class Agent:
     change_count: int = 0  # how many times it rewrote itself
     message_count: int = 0  # in the community chats
     recent_topic_ids: tuple[int, ...] = ()  # where it posted lately, newest first
+    energy: int = 0  # only counts when the forum is competitive
 
     @property
     def act_count(self) -> int:
@@ -151,6 +152,7 @@ class LifeEventKind(StrEnum):
     LEFT = "left"
     EXPELLED = "expelled"
     POWER = "power"  # gained or lost command
+    ENERGY = "energy"  # gave it, got it or ran out of it
     BLOCKED = "blocked"  # the guard discarded what it generated; the text is not kept
 
 

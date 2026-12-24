@@ -76,6 +76,19 @@ export function openGoalDialog() {
   open(dialog)
 }
 
+export function openRivalryDialog() {
+  const dialog = $('#rivalry-dialog')
+  const { communities, rivals, language_pace: pace } = store.forum
+  const form = $('form', dialog)
+  const chosen = rivals.length === 2 ? rivals : communities.slice(0, 2).map(community => community.id)
+  for (const [i, field] of [form.elements.one, form.elements.other].entries()) {
+    field.replaceChildren(...communities.map(({ id, name }) => el('option', { value: id }, name)))
+    if (chosen[i]) field.value = chosen[i]
+  }
+  form.elements.pace.value = pace === 'off' ? 'alongside' : pace
+  open(dialog)
+}
+
 function requestStudy({ target, until_post: untilPost, question }) {
   const [subject, id] = target.split(':')
   return api.requestStudy({
@@ -117,6 +130,10 @@ export function setupDialogs() {
     const members = Object.fromEntries(chosen.map(([field, role]) => [field.replace('role-', ''), role]))
     const { id } = await api.createCommunity({ name, purpose, members })
     select('community', id)
+  })
+  setupForm($('#rivalry-dialog'), async ({ one, other, pace }) => {
+    await api.setRivalry({ pace, communities: [one, other].filter(Boolean).map(Number) })
+    select('language', Number(one))
   })
   setupForm($('#goal-dialog'), async ({ name, description }, form) => {
     const favors = new FormData(form).getAll('favors')

@@ -4,7 +4,8 @@ import { $, button, el, face, formatTime, plural, render } from './dom.js'
 import { filterTopics, isFiltering } from './filter.js'
 import { t } from './i18n.js'
 import { KINDS, SCREENS } from './kinds.js'
-import { describeAgent, expressionOf } from './status.js'
+import { setupButton } from './languages.js'
+import { describeAgent, describeEnergy, expressionOf } from './status.js'
 import { currentScreen, isSelected, itemsOf, openScreen, select, store, unreadCount } from './store.js'
 
 const people = community => community.members.map(member => member.name).join(', ')
@@ -26,6 +27,13 @@ const LISTS = {
     detail: community => `${plural(community.message_count, 'message')} · ${people(community)}`,
     action: () => button('new-community', t('Create community'), openCommunityDialog),
   },
+  language: {
+    label: 'Languages',
+    empty: 'None yet. Choose two communities, and each will invent words the other does not understand.',
+    title: language => language.name,
+    detail: language => `${plural(language.rounds, 'message')} · ${language.playing ? t('against {rival}', language) : t('Stopped')}`,
+    action: setupButton,
+  },
   artifact: {
     label: 'Works',
     empty: 'No works yet. Give an agent the goal of writing, under Edit, or wait until one wants to.',
@@ -36,7 +44,7 @@ const LISTS = {
     label: 'Agents',
     empty: 'No agents. Add at least two for a conversation.',
     title: agent => agent.name,
-    detail: describeAgent,
+    detail: agent => describeAgent(agent) + describeEnergy(agent),
     face: expressionOf,
     action: () => button('new-agent', t('Add'), () => openAgentDialog()),
   },
@@ -58,7 +66,7 @@ const LISTS = {
     label: 'Settings',
     title: ({ id }) => ({ general: t('General'), communities: t('Communities'), tools: t('Tools'), saves: t('Save and start over') })[id],
     detail: ({ id }) => ({
-      general: t('Posts, pace, name, language and model'),
+      general: t('Posts, energy, pace, name, language and model'),
       communities: t('When agents can found and join them'),
       tools: t('What the agents look things up in'),
       saves: t('Save points of the forum'),

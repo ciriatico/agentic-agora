@@ -40,6 +40,7 @@ EVENT_LABELS = {
     LifeEventKind.LEFT: "you left a community",
     LifeEventKind.EXPELLED: "you were expelled",
     LifeEventKind.POWER: "power changed hands",
+    LifeEventKind.ENERGY: "energy",
 }
 
 

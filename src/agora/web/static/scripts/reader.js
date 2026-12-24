@@ -5,6 +5,7 @@ import { ACTIVITIES, KINDS, WISHES } from './kinds.js'
 import { renderSaves } from './saves.js'
 import { $, avatar, button, el, face, formatTime, plural, render, toggle } from './dom.js'
 import { t } from './i18n.js'
+import { languageView } from './languages.js'
 import { expressionOf } from './status.js'
 import { agentById, isDraftSelected, select, selectedItem, store, toggleBackstage } from './store.js'
 
@@ -131,6 +132,7 @@ const VIEWS = {
       ...thread(), drawRow(),
     ]
   },
+  language: language => languageView(language, store.content, { row, top }),
   artifact(artifact) {
     if (!artifact) return [heading(store.forum.live.title), draftText()]
     return [
@@ -245,6 +247,7 @@ const resultLine = ({ title, text, url }) => el('div', { class: 'result' },
   el('div', { class: 'muted' }, text))
 
 function emptyMessage() {
+  if (store.kind === 'language') return t('Two rival communities send each other coded messages. Set up the game to see whether a language appears.')
   if (store.kind !== 'topic') return t('Nothing to read here yet.')
   return store.forum.live.running
     ? t('The first topic is on its way.')
@@ -260,7 +263,7 @@ function goToPart(selected) {
 }
 
 /** What the agents say or are has a side that only the user sees. */
-const SPLIT = new Set(['topic', 'community', 'agent', 'interview'])
+const SPLIT = new Set(['topic', 'community', 'agent', 'interview', 'language'])
 
 /** Settings with fields are fixed in the page, so that updates never touch what is being typed. */
 function showFixedPage(change) {

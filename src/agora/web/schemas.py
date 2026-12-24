@@ -6,11 +6,13 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from agora.application.live import LiveStatus
-from agora.application.service import Snapshot
+from agora.application.service import LanguageView, Snapshot
 from agora.application.study_forum import Subject
 from agora.domain.actions import Action
 from agora.domain.communities import CommunityRules, Frequency, Role
+from agora.domain.energy import MOST, Mode
 from agora.domain.entities import Agent, AgentProfile, Language, Report, Verbosity
+from agora.domain.languages import GENERATION, MESSAGE_LENGTH, OPTIONS, Pace
 from agora.domain.workshop import Artifact
 
 
@@ -93,6 +95,12 @@ class PreferencesIn(BaseModel):
     pause_seconds: int | None = Field(None, ge=0, le=600)
     communities: CommunityRulesIn | None = None
     model: str | None = Field(None, min_length=1, max_length=300)
+    mode: Mode | None = None
+
+
+class RivalryIn(BaseModel):
+    pace: Pace
+    communities: list[int] = Field(default_factory=list, max_length=2)
 
 
 class StudyIn(BaseModel):
@@ -118,6 +126,7 @@ def agent_out(agent: Agent, boredom: float, interview_count: int) -> dict[str, A
 
 def snapshot_out(snapshot: Snapshot) -> dict[str, Any]:
     preferences = snapshot.preferences
+    rivals = [c for c in snapshot.communities if c.id in snapshot.rivals]
     return {
         "live": live_out(snapshot.live),
         "agents": [
@@ -145,7 +154,47 @@ def snapshot_out(snapshot: Snapshot) -> dict[str, Any]:
         "language": preferences.language,
         "community_rules": asdict(preferences.communities),
         "model": snapshot.model,
+        "mode": preferences.mode,
+        "max_energy": MOST,
+        "language_pace": preferences.language_pace,
+        "rivals": sorted(snapshot.rivals),
+        "languages": [
+            {
+                "id": c.id,
+                "name": c.name,
+                "rounds": snapshot.code_rounds.get(c.id, 0),
+                "playing": c.id in snapshot.rivals and preferences.language_pace is not Pace.OFF,
+                "rival": next((r.name for r in rivals if r.id != c.id), ""),
+            }
+            for c in snapshot.communities
+            if c.id in snapshot.rivals or c.id in snapshot.code_rounds
+        ],
     }
+
+
+def language_out(language: LanguageView) -> dict[str, Any]:
+    return {
+        "message_length": MESSAGE_LENGTH,
+        "generation_rounds": GENERATION,
+        "chance": 1 / OPTIONS,
+        "words": [{**asdict(w.word), **_except(asdict(w), "word")} for w in language.words],
+        "generations": [asdict(g) for g in language.generations],
+        "rounds": [
+            {
+                **_except(asdict(r.round), "scene", "guess", "stolen_guess"),
+                "scene": r.scene,
+                "guess": r.guess,
+                "stolen_guess": r.stolen_guess,
+                "understood": r.round.understood,
+                "cracked": r.round.cracked,
+            }
+            for r in language.rounds
+        ],
+    }
+
+
+def _except(data: dict[str, Any], *keys: str) -> dict[str, Any]:
+    return {key: value for key, value in data.items() if key not in keys}
 
 
 def _without_text(item: Artifact | Report) -> dict[str, Any]:

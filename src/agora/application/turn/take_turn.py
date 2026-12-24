@@ -5,12 +5,14 @@ from agora.application.prompts import turn as prompts
 from agora.application.prompts.turn import Decision, View
 from agora.application.turn.collaboration import Collaboration
 from agora.application.turn.desk import Desk
+from agora.application.turn.energy import Energy
 from agora.application.turn.inner_life import InnerLife
 from agora.application.turn.purpose import Purpose
 from agora.application.turn.society import Society
 from agora.application.turn.workshop import Workshop
 from agora.application.turn.writing import Writer
 from agora.domain.actions import Action
+from agora.domain.energy import COST, affordable
 from agora.domain.entities import Agent, ForumError, LifeEventKind, Verbosity
 from agora.domain.goals import Goal
 from agora.domain.policies import (
@@ -30,10 +32,11 @@ USES_RESEARCH = frozenset({Action.REPLY, Action.DISCUSS, Action.TALK, Action.WOR
 class TakeTurn:
     """Can be canceled at any time: each step is only stored once finished."""
 
-    def __init__(self, desk: Desk, society: Society) -> None:
+    def __init__(self, desk: Desk, society: Society, energy: Energy) -> None:
         self._desk = desk
         self._society = society
-        self._writer = Writer(desk)
+        self._energy = energy
+        self._writer = Writer(desk, energy)
         self._workshop = Workshop(desk)
         self._collaboration = Collaboration(desk)
         self._purpose = Purpose(desk)
@@ -59,7 +62,9 @@ class TakeTurn:
 
     async def _act(self, agent: Agent, must_post: bool) -> None:
         desk, goal = self._desk, self._purpose.of(agent)
-        allowed = allowed_actions(self._situation(agent, goal), desk.rules)
+        # Whoever the user asks to speak does so even without energy.
+        situation = self._situation(agent, goal, competitive=self._energy.on and not must_post)
+        allowed = allowed_actions(situation, desk.rules)
         if must_post:
             allowed &= POSTING
             if not allowed:
@@ -73,8 +78,13 @@ class TakeTurn:
         action = self._draw(agent, goal, decision, allowed)
         if action is Action.RESEARCH:
             await self._workshop.research(agent, goal)
-            action = self._draw(agent, goal, decision, allowed & USES_RESEARCH)
+            self._energy.spend(agent, action)
+            useful = allowed & USES_RESEARCH
+            if self._energy.on:
+                useful = affordable(useful, agent.energy - COST[Action.RESEARCH])
+            action = self._draw(agent, goal, decision, useful)
         await self._perform(agent, action, decision, length)
+        self._energy.spend(agent, action)
 
     def _draw(
         self, agent: Agent, goal: Goal | None, decision: Decision, allowed: frozenset[Action]
@@ -107,6 +117,7 @@ class TakeTurn:
             artifacts=storage.workshop.artifacts(),
             goal=goal,
             project=storage.workshop.project(agent.id),
+            standing=self._energy.standing(agent),
         )
         prompt = prompts.decision_prompt(
             agent, view, allowed, self._desk.rng, choose_length=choose_length
@@ -149,7 +160,9 @@ class TakeTurn:
                 self._desk.live.enter(Phase.CREATING)
                 await self._inner_life.create_agent(agent, decision.mood)
 
-    def _situation(self, agent: Agent, goal: Goal | None) -> Situation:
+    def _situation(
+        self, agent: Agent, goal: Goal | None, *, competitive: bool = False
+    ) -> Situation:
         storage = self._desk.storage
         last = storage.tool_log.last(agent.id)
         follower = goal.follower(agent.id) if goal else None
@@ -162,4 +175,5 @@ class TakeTurn:
             has_tools=bool(self._desk.toolbox.enabled),
             acts_at_last_research=last.act_count if last else None,
             may_rethink=follower is not None and not follower.given_by_user,
+            competitive=competitive,
         )

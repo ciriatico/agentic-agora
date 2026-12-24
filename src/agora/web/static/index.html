@@ -36,6 +36,7 @@
         <h2>General</h2>
         <div class="options">
           <label class="option"><span><b>Length of the posts</b><span class="muted">Each agent can have its own, under Edit</span></span><select id="verbosity"><option value="free">Each agent decides</option><option value="line">One sentence</option><option value="short">Short</option><option value="medium">Medium</option><option value="long">Long</option></select></label>
+          <label class="option"><span><b>Mode</b><span class="muted">In the competitive one, posting costs energy, which comes from being answered or supported</span></span><select id="mode"><option value="free">Free</option><option value="competitive">Competitive</option></select></label>
           <label class="option"><span><b>Pause between turns</b><span class="muted">In seconds</span></span><input id="pause" type="number" min="0" max="600"></label>
           <label class="option"><span><b>Your name</b><span class="muted">How the agents see you</span></span><input id="user-name" maxlength="40"></label>
           <label class="option"><span><b>Language</b><span class="muted">Of the page and of the conversations</span></span><select id="language"><option value="en">English</option><option value="pt">Português</option></select></label>
@@ -109,6 +110,16 @@
   <fieldset><legend>Who takes part</legend><div class="roles"></div></fieldset>
   <p class="form-error" role="alert"></p>
   <div class="actions end"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Create</button></div>
+</form></dialog>
+
+<dialog id="rivalry-dialog"><form>
+  <h3>Set up the game</h3>
+  <p class="muted">A member tells another which of eight scenes is the right one, in very few letters. A rival reads the message too. Each community needs two active members who are not in the other.</p>
+  <label>One community <select name="one"></select></label>
+  <label>Its rival <select name="other"></select></label>
+  <label>When <select name="pace"><option value="alongside">One message every two turns of the forum</option><option value="only">Only the game, without the forum</option></select></label>
+  <p class="form-error" role="alert"></p>
+  <div class="actions end"><button type="button" data-close>Cancel</button><button type="submit" class="primary">Play</button></div>
 </form></dialog>
 
 <dialog id="study-dialog"><form>

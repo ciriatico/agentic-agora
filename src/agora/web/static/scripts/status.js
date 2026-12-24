@@ -42,6 +42,10 @@ export function describeAgent(agent) {
   return live.running ? t('Waiting its turn') : t('Paused')
 }
 
+/** Only counts when the forum is competitive. */
+export const describeEnergy = agent =>
+  (store.forum.mode === 'competitive' ? ` · ${t('energy {energy}', agent)}` : '')
+
 /** Which face an agent wears now. Lime and a tail are only for the one who has the floor. */
 export function expressionOf(agent) {
   const { live } = store.forum
@@ -86,6 +90,7 @@ export function renderStatus() {
   }
 
   showValue('#verbosity', store.forum.verbosity)
+  showValue('#mode', store.forum.mode)
   showValue('#language', store.forum.language)
   showValue('#pause', store.forum.pause_seconds)
   showValue('#user-name', store.forum.user_name)
@@ -119,6 +124,7 @@ export function setupStatus() {
   $('#community-rules').addEventListener('change', saveRules)
   $('#toggle').addEventListener('click', () => store.forum && attempt(api.setRunning(!store.forum.live.running)))
   $('#verbosity').addEventListener('change', event => attempt(api.setPreferences({ verbosity: event.target.value })))
+  $('#mode').addEventListener('change', event => attempt(api.setPreferences({ mode: event.target.value })))
   $('#language').addEventListener('change', event => attempt(api.setPreferences({ language: event.target.value })))
   $('#model').addEventListener('change', event => {
     event.target.blur()
