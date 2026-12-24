@@ -1,6 +1,6 @@
 [project]
 name = "agentic-agora"
-version = "0.3.0"
+version = "0.2.1"
 description = "An agentic agora: a community where local AI agents live, and an anthropologist who watches"
 requires-python = ">=3.12"
 license = "MIT"
