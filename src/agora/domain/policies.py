@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from agora.domain.actions import Action
 from agora.domain.communities import Community, CommunityRules, Frequency, power_moves
-from agora.domain.energy import NEED, SEEKS_ALLIES, affordable
+from agora.domain.energy import CHAT, MOST_POT, NEED, SEEKS_ALLIES, affordable
 from agora.domain.entities import Agent, Topic
 from agora.domain.goals import Goal
 
@@ -22,6 +22,8 @@ ACTION_WEIGHT: Mapping[Action, float] = {
     Action.INVITE: 0.8,
     Action.FOUND: 0.6,
     Action.RULE: 0.25,
+    Action.FUND: 0.8,
+    Action.ALLOCATE: 0.4,
     Action.CREATE: 0.3,
     Action.LEAVE: 0.1,
     Action.RETHINK: 0.2,
@@ -97,6 +99,24 @@ def talkable(agent: Agent, communities: Sequence[Community]) -> list[Community]:
     ]
 
 
+def with_voice(communities: Sequence[Community]) -> list[Community]:
+    """In a competition, whose pot can still pay for a message."""
+    return [c for c in communities if c.pot >= CHAT]
+
+
+def fundable(agent: Agent, communities: Sequence[Community]) -> list[Community]:
+    return [
+        c
+        for c in communities
+        if c.member(agent.id) and len(c.members) > 1 and c.pot < MOST_POT and agent.energy
+    ]
+
+
+def with_pot_in_hand(agent: Agent, communities: Sequence[Community]) -> list[Community]:
+    """Whose energy the agent can hand out."""
+    return [c for c in communities if c.is_admin(agent.id) and len(c.members) > 1 and c.pot]
+
+
 def writable_together(agent: Agent, communities: Sequence[Community]) -> list[Community]:
     """Where it can start a joint work or add to one. Nobody writes two parts in a row."""
     return [
@@ -130,13 +150,14 @@ def allowed_actions(s: Situation, rules: ForumRules) -> frozenset[Action]:
     can_open = newest is None or newest.post_count >= rules.posts_before_new_topic
     mine = [c for c in s.communities if c.member(agent.id)]
     ruled = [c for c in mine if c.is_admin(agent.id)]
+    speaking = with_voice(mine) if s.competitive else mine
     conditions = {
         Action.REPLY: bool(replyable_topics(agent, s.topics, rules)),
         Action.DISCUSS: can_open,
         Action.STORY: can_open,
-        Action.TALK: bool(talkable(agent, s.communities)),
+        Action.TALK: bool(talkable(agent, speaking)),
         Action.WORK: True,
-        Action.COWRITE: bool(writable_together(agent, s.communities)),
+        Action.COWRITE: bool(writable_together(agent, speaking)),
         # An agent only researches again after using what it found.
         Action.RESEARCH: s.has_tools and agent.act_count != s.acts_at_last_research,
         Action.PASS: bool(s.topics) or s.competitive,
@@ -149,6 +170,8 @@ def allowed_actions(s: Situation, rules: ForumRules) -> frozenset[Action]:
         and len(s.agents) > 1,
         Action.INVITE: any(invitable(c, s.agents, s.invited, rules) for c in ruled),
         Action.RULE: any(power_moves(c, agent.id) for c in ruled),
+        Action.FUND: s.competitive and bool(fundable(agent, mine)),
+        Action.ALLOCATE: s.competitive and bool(with_pot_in_hand(agent, mine)),
         Action.LEAVE: bool(mine),
         Action.CREATE: len(s.agents) < rules.max_agents
         and agent.act_count >= rules.acts_per_child * (agent.child_count + 1),

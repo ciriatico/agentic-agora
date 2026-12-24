@@ -116,6 +116,7 @@ class TopicKind(StrEnum):
     DISCUSSION = "discussion"
     STORY = "story"  # tells a personal experience
     ARTIFACT = "artifact"  # presents a work from the library
+    ASSEMBLY = "assembly"  # where everybody votes on who gets energy
 
 
 @dataclass(frozen=True)

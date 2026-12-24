@@ -7,6 +7,7 @@ import { KINDS, SCREENS } from './kinds.js'
 import { describeAgent, describeEnergy, expressionOf } from './status.js'
 import { currentScreen, isSelected, itemsOf, openScreen, select, store, unreadCount } from './store.js'
 
+const describePot = ({ pot }) => (store.forum.mode === 'competitive' ? `${t('pot {pot}', { pot })} · ` : '')
 const people = community => community.members.map(member => member.name).join(', ')
 
 /** Each list: its name, what to say when it is empty and the second line of each item. */
@@ -16,14 +17,14 @@ const LISTS = {
     empty: 'No topics yet.',
     title: topic => topic.title,
     detail: topic => `${plural(topic.post_count, 'post')} · ${topic.last_author}`,
-    badge: topic => ({ story: 'Story', artifact: 'Work' })[topic.kind],
+    badge: topic => ({ story: 'Story', artifact: 'Work', assembly: 'Assembly' })[topic.kind],
     action: () => button('new-topic', t('Open topic'), openTopicDialog),
   },
   community: {
     label: 'Communities',
     empty: 'None yet. Create one or wait: after a few posts of its own, an agent may want to found one.',
     title: community => community.name,
-    detail: community => `${plural(community.message_count, 'message')} · ${people(community)}`,
+    detail: community => `${plural(community.message_count, 'message')} · ${describePot(community)}${people(community)}`,
     action: () => button('new-community', t('Create community'), openCommunityDialog),
   },
   artifact: {

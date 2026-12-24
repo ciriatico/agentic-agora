@@ -48,6 +48,7 @@ class CommunityActivity:
     members: int
     messages: int
     last_message_at: float | None
+    pot: int
 
 
 @dataclass(frozen=True)
@@ -119,7 +120,7 @@ def measure(storage: Storage, now: float, hours: int | None = None, offset: int 
     for gift in gifts:
         if gift.at >= start and gift.giver_id in agents and gift.receiver_id in agents:
             pair = (gift.giver_id, gift.receiver_id)
-            given[pair] = given.get(pair, 0) + 1
+            given[pair] = given.get(pair, 0) + gift.amount
     alliances = [
         Alliance(agents[a].profile.name, agents[b].profile.name, n, given.get((b, a), 0))
         for (a, b), n in given.items()
@@ -136,6 +137,7 @@ def measure(storage: Storage, now: float, hours: int | None = None, offset: int 
                 len(community.members),
                 sum(m.created_at >= start for m in chat),
                 chat[-1].created_at if chat else None,
+                community.pot,
             )
         )
     return Numbers(

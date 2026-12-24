@@ -10,7 +10,19 @@ from typing import Any
 
 from agora.application.turn.inner_life import REFLECT_EVERY, REMEMBER_EVERY
 from agora.domain.actions import Action
-from agora.domain.energy import ATTENTION, COST, MOST, REST, SHORT, START, SUPPORT
+from agora.domain.assembly import FEWEST, ROUNDS_BETWEEN
+from agora.domain.energy import (
+    ATTENTION,
+    CHAT,
+    COST,
+    MOST,
+    MOST_POT,
+    REST,
+    SHORT,
+    START,
+    START_POT,
+    SUPPORT,
+)
 from agora.domain.entities import RECENT_POSTS, Language
 from agora.domain.numbers import SAMPLE
 from agora.domain.policies import ForumRules
@@ -64,4 +76,9 @@ def _facts(rules: ForumRules) -> dict[str, int]:
         "rest": REST,
         "short": SHORT,
         "sample": SAMPLE,
+        "chat": CHAT,
+        "start_pot": START_POT,
+        "most_pot": MOST_POT,
+        "rounds_between": ROUNDS_BETWEEN,
+        "fewest": FEWEST,
     }

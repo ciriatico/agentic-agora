@@ -17,6 +17,8 @@ class Action(StrEnum):
     FOUND = "found_community"
     INVITE = "invite"
     RULE = "rule"
+    FUND = "fund_community"  # these two only exist when the forum is competitive
+    ALLOCATE = "hand_out_pot"
     LEAVE = "leave_community"
     CREATE = "create_person"
     RETHINK = "change_goal"

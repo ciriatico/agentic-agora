@@ -8,6 +8,7 @@ import sqlite3
 from agora.domain.energy import START
 from agora.domain.entities import LifeEventKind
 from agora.infrastructure.sqlite.agents import SqliteAgents
+from agora.infrastructure.sqlite.assemblies import SqliteAssemblies
 from agora.infrastructure.sqlite.communities import SqliteCommunities
 from agora.infrastructure.sqlite.energy import SqliteEnergy
 from agora.infrastructure.sqlite.goals import SqliteGoals
@@ -28,7 +29,7 @@ HAPPENINGS = (
     "life_events",
     "energy_changes",
     "energy_gifts",
-)  # posts, messages, members, invitations and notes go by cascade
+)  # posts, messages, members, invitations, notes and assemblies go by cascade
 
 
 class SqliteStorage:
@@ -42,6 +43,7 @@ class SqliteStorage:
         self.workshop = SqliteWorkshop(db)
         self.tool_log = SqliteToolLog(db)
         self.energy = SqliteEnergy(db)
+        self.assemblies = SqliteAssemblies(db)
         self.reports = SqliteReports(db)
         self.preferences = SqlitePreferences(db)
 
@@ -57,6 +59,7 @@ class SqliteStorage:
             )
             for table in HAPPENINGS:
                 self._db.execute(f"DELETE FROM {table}")
+            self._db.execute("UPDATE assembly_wait SET turns = 0")
             self._db.execute("DELETE FROM goals WHERE agent_id IS NOT NULL")
             self._db.execute(
                 "INSERT INTO life_events "
