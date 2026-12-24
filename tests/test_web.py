@@ -107,6 +107,13 @@ def test_numbers(client):
     assert client.get("/api/numbers?hours=0").status_code == 422
 
 
+def test_network(client):
+    found = client.get("/api/network?kinds=reply&kinds=vote&hours=24").json()
+    assert found["links"] == [] and found["totals"]["reply"] == 0
+    assert client.get("/api/network").status_code == 422
+    assert client.get("/api/network?kinds=love").status_code == 422
+
+
 def test_goals_communities_and_library(client):
     goal = {"name": "Cupid", "description": "Match couples.", "favors": ["chat"]}
     goal_id = client.post("/api/goals", json=goal).json()["id"]

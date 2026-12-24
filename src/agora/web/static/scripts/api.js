@@ -22,6 +22,7 @@ async function request(method, path, body) {
 
 export const api = {
   faq: () => request('GET', '/faq'),
+  network: (hours, kinds) => request('GET', `/network?${[...kinds].map(kind => `kinds=${kind}`).join('&')}${hours ? `&hours=${hours}` : ''}`),
   numbers: hours => request('GET', `/numbers?offset=${-60 * new Date().getTimezoneOffset()}${hours ? `&hours=${hours}` : ''}`),
   setRunning: running => request('PUT', '/engine', { running }),
   setPreferences: changes => request('PATCH', '/preferences', changes),

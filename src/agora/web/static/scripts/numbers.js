@@ -1,29 +1,15 @@
-/** What can be counted about the forum, in four parts. Drawn by hand: no chart library is needed. */
+/** What can be counted about the forum, in five parts. Drawn by hand: no chart library is needed. */
 import { button, el, formatTime, plural } from './dom.js'
 import { t } from './i18n.js'
 import { period } from './kinds.js'
+import { networkView } from './network.js'
+import { agentLink, asTable, muted, nameOf, part, shape, table, tile, tiles } from './pieces.js'
 import { select, store } from './store.js'
 
 const PERIODS = [[1, 'Latest hour'], [24, 'Latest 24 hours'], [0, 'Everything']]
 const DAY = 86400
-const SVG = 'http://www.w3.org/2000/svg'
 
 const percent = value => `${Math.round(value * 100)}%`
-const nameOf = id => store.forum.agents.find(agent => agent.id === id)?.name ?? ''
-const muted = (...children) => el('p', { class: 'muted' }, ...children)
-const part = (title, ...children) => el('section', { class: 'part' }, el('h3', {}, title), ...children)
-const agentLink = (id, name) => (nameOf(id) ? button(`number-agent-${id}`, name, () => select('agent', id), { class: 'name' }) : name)
-
-const tile = (value, label) => el('div', { class: 'tile' }, el('b', {}, String(value)), el('span', { class: 'muted' }, label))
-const tiles = (...items) => el('div', { class: 'tiles' }, ...items)
-
-const table = (heads, rows) => el('table', {},
-  el('thead', {}, el('tr', {}, ...heads.map(head => el('th', { scope: 'col' }, head)))),
-  el('tbody', {}, ...rows.map(([first, ...rest]) => el('tr', {}, el('th', { scope: 'row' }, first), ...rest.map(cell => el('td', {}, cell))))))
-
-/** The same numbers of a chart, for whoever cannot see or hover it. */
-const asTable = (heads, rows) => el('details', {}, el('summary', { class: 'muted' }, t('See as a table')), table(heads, rows))
-
 /** Without the day when everything fits in one. */
 function timeLabel(at, start, end) {
   const date = new Date(at * 1000)
@@ -78,12 +64,6 @@ function movement(numbers) {
       el('div', { class: 'bar' }, ...stack(speaker.posts, speaker.messages, most, 'width')),
       el('span', { class: 'value' }, speaker.messages ? `${speaker.posts} + ${speaker.messages}` : String(speaker.posts)))))),
   ]
-}
-
-function shape(tag, attributes) {
-  const node = document.createElementNS(SVG, tag)
-  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value)
-  return node
 }
 
 /** A line over time, stretched to its box. `points` are [when, how high from 0 to 1, what to say there]. */
@@ -182,7 +162,7 @@ function voices({ voices: found, start, end }) {
   ]
 }
 
-const VIEWS = { movement, energy, communities, voices }
+const VIEWS = { movement, energy, network: networkView, communities, voices }
 
 const periodPicker = id => el('div', { class: 'periods', role: 'group', 'aria-label': t('Period') },
   ...PERIODS.map(([hours, label]) => button(`period-${hours}`, t(label), () => {

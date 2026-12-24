@@ -2,7 +2,7 @@
 
 import re
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -10,6 +10,7 @@ from agora.application.engine import ForumEngine
 from agora.application.faq import faq
 from agora.application.interview import Interview
 from agora.application.live import LiveStatus, Place
+from agora.application.network import interactions
 from agora.application.numbers import Numbers, measure
 from agora.application.ports import (
     Event,
@@ -49,6 +50,7 @@ from agora.domain.entities import (
     topic_title,
 )
 from agora.domain.goals import Goal
+from agora.domain.network import Network, Tie
 from agora.domain.policies import highest_boredom
 from agora.domain.safety import ensure_adults_only
 from agora.domain.tools import ToolInfo, ToolUse
@@ -150,6 +152,9 @@ class ForumService:
 
     def numbers(self, hours: int | None = None, offset: int = 0) -> Numbers:
         return measure(self._storage, self._desk.clock(), hours, offset)
+
+    def network(self, kinds: Collection[Tie], hours: int | None = None) -> Network:
+        return interactions(self._storage, kinds, hours)
 
     # Agents
 

@@ -43,6 +43,9 @@
   --mist: #b7d3c4; /* secondary text on pine */
   --chosen: light-dark(#e4f5e9,#13261f);
   --tension: light-dark(#b81e5e,#ff8db8);
+  --group-1: light-dark(#257de0,#338ced); /* the groups of the network, in both modes */
+  --group-2: light-dark(#f47230,#e76624);
+  --group-3: light-dark(#00b894,#00a888);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 16px;
@@ -1461,7 +1464,108 @@ thead th {
   overflow-wrap: normal;
 }
 
+.network {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.network .link {
+  fill: none;
+  stroke: var(--connector);
+}
+
+.network marker path {
+  fill: var(--connector);
+}
+
+.network .node {
+  cursor: pointer;
+  outline: none;
+}
+
+.network circle {
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-width: 4px;
+}
+
+.network .node:focus-visible circle {
+  stroke-dasharray: 6 4;
+}
+
+.network text {
+  fill: var(--ink);
+  font: 600 15px/1 var(--font-text);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--ground);
+  stroke-width: 4px;
+}
+
+.network circle+text {
+  stroke: none;
+  dominant-baseline: central;
+}
+
+.network.focused .link:not(.near),
+.network.focused .node:not(.near) {
+  opacity: .12;
+}
+
+.network .near {
+  stroke-opacity: 1;
+}
+
+.network-note {
+  min-height: 2lh;
+}
+
+.groups {
+  padding: 0;
+  list-style: none;
+}
+
+.groups b {
+  display: inline-block;
+  min-width: 26px;
+  margin-right: 8px;
+  border: 3px solid var(--muted);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  text-align: center;
+  font: 600 14px/20px var(--font-text);
+}
+
+.network .group-1 circle {
+  stroke: var(--group-1);
+}
+
+.groups .group-1 b {
+  border-color: var(--group-1);
+}
+
+.network .group-2 circle {
+  stroke: var(--group-2);
+}
+
+.groups .group-2 b {
+  border-color: var(--group-2);
+}
+
+.network .group-3 circle {
+  stroke: var(--group-3);
+}
+
+.groups .group-3 b {
+  border-color: var(--group-3);
+}
+
 @media(max-width:600px) {
+  .network text {
+    font-size: 22px;
+  }
+
   #controls {
     flex-wrap: wrap;
     justify-content: flex-end;

@@ -24,7 +24,7 @@ from agora.domain.energy import (
     SUPPORT,
 )
 from agora.domain.entities import RECENT_POSTS, Language
-from agora.domain.numbers import SAMPLE
+from agora.domain.numbers import MOST_PERIODS, SAMPLE
 from agora.domain.policies import ForumRules
 
 
@@ -34,7 +34,10 @@ def faq(language: Language, rules: ForumRules) -> list[dict[str, Any]]:
         {
             "title": group["title"],
             "questions": [
-                {"question": q["question"], "answer": [_fill(part, facts) for part in q["answer"]]}
+                {
+                    "question": _fill(q["question"], facts),
+                    "answer": [_fill(part, facts) for part in q["answer"]],
+                }
                 for q in group["questions"]
             ],
         }
@@ -76,6 +79,7 @@ def _facts(rules: ForumRules) -> dict[str, int]:
         "rest": REST,
         "short": SHORT,
         "sample": SAMPLE,
+        "periods": MOST_PERIODS,
         "chat": CHAT,
         "start_pot": START_POT,
         "most_pot": MOST_POT,

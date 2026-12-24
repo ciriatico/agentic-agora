@@ -25,7 +25,7 @@ def test_both_languages_answer_the_same_with_the_same_numbers():
 def test_the_answers_follow_the_rules_in_force(language):
     rules = ForumRules(communities=CommunityRules(max_communities=37))
     text = json.dumps(faq(language, rules))
-    assert "37" in text and "{max" not in text
+    assert "37" in text and not re.search(r"{\w+}", text)
 
 
 def test_the_page_gets_them_in_its_language(forum):
