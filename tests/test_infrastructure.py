@@ -116,11 +116,11 @@ def test_slow_subscriber_is_resynced_without_affecting_others():
     bus = EventBus()
     with bus.subscribe() as slow:
         for _ in range(MAX_PENDING):
-            bus.publish(Event(EventKind.DRAFT, "x"))
+            bus.publish(Event(EventKind.DRAFT))
         with bus.subscribe() as fresh:
-            bus.publish(Event(EventKind.DRAFT, "y"))
+            bus.publish(Event(EventKind.DRAFT))
             assert slow.qsize() == 1 and slow.get_nowait().kind is EventKind.FORUM
-            assert fresh.get_nowait().text == "y"
+            assert fresh.get_nowait().kind is EventKind.DRAFT
 
 
 def test_save_points_go_back_even_from_an_older_version(tmp_path):
