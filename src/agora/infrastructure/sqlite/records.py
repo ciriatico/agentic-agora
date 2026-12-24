@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import asdict
 
 from agora.application.ports import Preferences
+from agora.domain.communities import CommunityRules, Frequency
 from agora.domain.entities import Language, NotFoundError, Report, Verbosity
 from agora.domain.tools import ToolResult, ToolUse
 from agora.infrastructure.sqlite.database import new_id, require_change
@@ -92,6 +93,13 @@ class SqlitePreferences:
             row["user_name"],
             Language(row["language"]),
             frozenset(filter(None, row["disabled_tools"].split(","))),
+            CommunityRules(
+                Frequency(row["founding"]),
+                row["acts_before_founding"],
+                row["max_communities"],
+                row["communities_per_agent"],
+                row["max_members"],
+            ),
         )
 
     def save(self, preferences: Preferences) -> None:
@@ -99,13 +107,19 @@ class SqlitePreferences:
         with self._db:
             self._db.execute(
                 "UPDATE settings SET verbosity = ?, pause_seconds = ?, user_name = ?, "
-                "language = ?, disabled_tools = ?",
+                "language = ?, disabled_tools = ?, founding = ?, acts_before_founding = ?, "
+                "max_communities = ?, communities_per_agent = ?, max_members = ?",
                 (
                     p.verbosity,
                     p.pause_seconds,
                     p.user_name,
                     p.language,
                     ",".join(sorted(p.disabled_tools)),
+                    p.communities.founding,
+                    p.communities.acts_before_founding,
+                    p.communities.max_communities,
+                    p.communities.communities_per_agent,
+                    p.communities.max_members,
                 ),
             )
 

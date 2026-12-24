@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from agora.application.engine import ForumEngine
 from agora.application.generator import Generator
+from agora.application.interview import Interview
 from agora.application.live import LiveBoard
 from agora.application.ports import (
     Clock,
@@ -21,7 +22,6 @@ from agora.application.toolbox import ForumSearch, Toolbox
 from agora.application.turn.desk import Desk
 from agora.application.turn.society import Society
 from agora.application.turn.take_turn import TakeTurn
-from agora.domain.policies import ForumRules
 
 
 @dataclass(frozen=True)
@@ -44,10 +44,13 @@ def assemble(
     live = LiveBoard(publisher, clock)
     generator = Generator(model, live, storage.preferences)
     toolbox = Toolbox([ForumSearch(storage), *tools], storage)
-    desk = Desk(storage, generator, live, toolbox, ForumRules(), clock, rng)
+    desk = Desk(storage, generator, live, toolbox, clock, rng)
     society = Society(desk)
     turn = TakeTurn(desk, society)
     study = StudyForum(storage, generator, live, clock)
-    engine = ForumEngine(storage, turn, study, live, clock, rng)
-    service = ForumService(desk, society, study, engine, save_points, publisher, model.name)
+    interview = Interview(desk)
+    engine = ForumEngine(storage, turn, study, interview, live, clock, rng)
+    service = ForumService(
+        desk, society, study, interview, engine, save_points, publisher, model.name
+    )
     return Forum(engine, service, turn)

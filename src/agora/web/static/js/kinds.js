@@ -10,7 +10,7 @@ export const SCREENS = {
   settings: { label: 'Settings', lists: ['setting'] },
 }
 
-const SETTINGS = [{ id: 'general' }, { id: 'tools' }, { id: 'saves' }]
+const SETTINGS = [{ id: 'general' }, { id: 'communities' }, { id: 'tools' }, { id: 'saves' }]
 const immediate = async () => true // everything is already in the list
 
 /** Whatever may add to an agent's history: its own data, its goal, its roles and the end of its turn. */
@@ -30,6 +30,7 @@ export const KINDS = {
   community: { screen: 'communities', items: forum => forum.communities, key: 'id', load: api.messages, size: community => community.message_count, grows: true },
   artifact: { screen: 'library', items: forum => forum.artifacts, key: 'id', load: api.artifact, size: artifact => artifact.chapters },
   agent: { screen: 'agents', items: forum => forum.agents, key: 'id', load: api.history, size: lifeOf },
+  interview: { screen: 'agents', items: forum => forum.agents, key: 'id', load: api.interview, size: agent => agent.interview_count, grows: true },
   goal: { screen: 'agents', items: forum => forum.goals, key: 'id', load: immediate, size: () => 1 },
   report: { screen: 'anthropologist', items: forum => forum.reports, key: 'id', load: api.report, size: () => 1 },
   setting: { screen: 'settings', items: () => SETTINGS, key: 'id', load: immediate, size: () => 1 },

@@ -1,5 +1,6 @@
 import { renderRoster } from './agents.js'
 import { setupDialogs } from './dialogs.js'
+import { search, setupFilter } from './filter.js'
 import { renderLists } from './lists.js'
 import { renderDraft, renderReader, setupReply } from './reader.js'
 import { setupSaves } from './saves.js'
@@ -12,11 +13,13 @@ subscribe(change => {
   renderStatus()
   renderRoster()
   renderLists()
+  search()
   renderReader(change)
 })
 
 setupStatus()
 setupDialogs()
 setupReply()
+setupFilter()
 setupSaves()
 connect()

@@ -9,7 +9,7 @@ from agora.application.study_forum import Subject
 from agora.application.turn.purpose import Purpose
 from agora.application.turn.workshop import Workshop
 from agora.domain.actions import Action
-from agora.domain.communities import Message, Role
+from agora.domain.communities import CommunityRules, Frequency, Message, Role
 from agora.domain.entities import LifeEventKind, NotFoundError, TopicKind, ValidationError
 from agora.domain.safety import BlockedContentError
 from agora.domain.tools import ToolResult
@@ -20,7 +20,7 @@ def kinds(forum, agent):
 
 
 def club_of(forum, admin, *members):
-    community_id = forum.storage.communities.add("Club", "Laugh", admin.id, 1)
+    community_id = forum.storage.communities.add("Club", "Laugh", [(admin.id, Role.ADMIN)], 1)
     for member in members:
         forum.storage.communities.add_member(community_id, member.id, 2)
     return community_id
@@ -319,3 +319,76 @@ async def test_the_user_has_a_name_of_their_own(forum):
         forum.service.set_user_name("ANA")
     with pytest.raises(ValidationError):
         forum.add("reader")
+
+
+async def test_communities_created_by_the_user_are_run_by_the_agents(forum):
+    ana, bia = forum.add(), forum.add("Bia")
+    members = {ana.id: Role.ADMIN, bia.id: Role.MEMBER}
+    club = forum.service.create_community("Club", "Laugh", members)
+    assert names(forum, club) == {"Ana": Role.ADMIN, "Bia": Role.MEMBER}
+    assert kinds(forum, bia)[-1] is LifeEventKind.JOINED
+    forum.model.wants("rule", decision="expel Bia", speech="Out.")
+    await forum.act(ana)
+    assert names(forum, club) == {"Ana": Role.ADMIN}
+    with pytest.raises(ValidationError, match="already a community"):
+        forum.service.create_community("club", "Laugh", members)
+    with pytest.raises(ValidationError, match="administrator"):
+        forum.service.create_community("Other", "Laugh", {bia.id: Role.MEMBER})
+
+
+async def test_the_user_decides_whether_agents_found_communities(forum):
+    ana, _ = forum.add(), forum.add("Bia")
+    forum.model.wants("found_community", name="Cult", purpose="Command")
+    forum.service.set_community_rules(
+        CommunityRules(founding=Frequency.NEVER, acts_before_founding=0)
+    )
+    await forum.act(ana)
+    assert not forum.storage.communities.list()
+    forum.service.set_community_rules(CommunityRules(acts_before_founding=0))
+    await forum.act(ana)
+    assert [c.name for c in forum.storage.communities.list()] == ["Cult"]
+
+
+async def test_interviews_stay_between_the_user_and_the_agent(running):
+    forum = running
+    ana = forum.add(memory="I like Bia.")
+    forum.service.open_topic("T", "Hi")
+    forum.model.wants("reply", text="I disagree.")
+    await forum.act(ana)
+    before = forum.storage.agents.get(ana.id)
+
+    forum.model.answers["text"] = "I meant it."
+    forum.service.ask(ana.id, "Why?")
+    await until(lambda: len(forum.service.interview(ana.id)) == 2)
+    question, answer = forum.service.interview(ana.id)
+    assert (question.author, question.agent_id) == ("Host", None)
+    assert (answer.text, answer.agent_id) == ("I meant it.", ana.id)
+    asked = forum.model.prompts[-1]
+    assert "I disagree." in asked.user and "[Host]\nWhy?" in asked.user
+    await until(lambda: forum.live.agent_id is None)
+    assert forum.storage.agents.get(ana.id) == before  # neither memory nor activity changes
+    assert len(forum.service.posts(1)) == 2
+
+    with pytest.raises(BlockedContentError):
+        forum.service.ask(ana.id, "And when you were a child?")
+    forum.service.clear_interview(ana.id)
+    assert not forum.service.interview(ana.id)
+
+
+async def test_erasing_an_interview_discards_the_answer_under_way(running):
+    ana = running.add()
+    running.model.hold = True
+    running.service.ask(ana.id, "Why?")
+    await until(lambda: running.live.draft)
+    assert running.live.place is Place.INTERVIEW
+    running.service.clear_interview(ana.id)
+    await until(lambda: running.live.agent_id is None)
+    assert not running.service.interview(ana.id)
+
+
+def test_topics_are_found_by_title_author_and_text(forum):
+    square = forum.service.open_topic("A praça", "Is it dead?")
+    forum.service.open_topic("Letters", "Nobody reads them.")
+    assert forum.service.search_topics("PRACA dead") == [square]
+    assert len(forum.service.search_topics("host")) == 2
+    assert not forum.service.search_topics("praça letters")

@@ -23,14 +23,15 @@ class SqliteCommunities:
             raise NotFoundError(GONE)
         return self._community(row)
 
-    def add(self, name: str, purpose: str, founder_id: int, at: float) -> int:
+    def add(self, name: str, purpose: str, members: Sequence[tuple[int, Role]], at: float) -> int:
         with self._db:
             community_id = new_id(
                 self._db.execute(
                     "INSERT INTO communities (name, purpose) VALUES (?, ?)", (name, purpose)
                 )
             )
-            self._insert_member(community_id, founder_id, Role.ADMIN, at)
+            for agent_id, role in members:
+                self._insert_member(community_id, agent_id, role, at)
         return community_id
 
     def delete(self, community_id: int) -> None:

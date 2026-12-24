@@ -72,6 +72,16 @@ PORTUGUESE = {
     " Said: “{speech}”": " Disse: “{speech}”",
     # Notices in the community chats
     "{name} founded the community.": "{name} fundou a comunidade.",
+    "{name} created the community.": "{name} criou a comunidade.",
+    "Made an administrator of “{community}”, created by {host}: {purpose}": (
+        "Virou administrador de “{community}”, criada por {host}: {purpose}"
+    ),
+    "Placed in “{community}”, created by {host}: {purpose}": (
+        "Entrou em “{community}”, criada por {host}: {purpose}"
+    ),
+    "There is already a community called {name}.": "Já existe uma comunidade chamada {name}.",
+    "Choose at least one administrator.": "Escolha pelo menos um administrador.",
+    "the purpose": "o propósito",
     "{name} invited {guest}: “{text}”": "{name} convidou {guest}: “{text}”",
     "{name} accepted the invitation: “{answer}”": "{name} aceitou o convite: “{answer}”",
     "{name} refused the invitation: “{answer}”": "{name} recusou o convite: “{answer}”",

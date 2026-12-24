@@ -1,6 +1,7 @@
 import { api, attempt } from './api.js'
-import { openAgentDialog, openGoalDialog, openStudyDialog, openTopicDialog } from './dialogs.js'
+import { openAgentDialog, openCommunityDialog, openGoalDialog, openStudyDialog, openTopicDialog } from './dialogs.js'
 import { $, button, el, face, formatTime, plural, render } from './dom.js'
+import { filterTopics, isFiltering } from './filter.js'
 import { t } from './i18n.js'
 import { KINDS, SCREENS } from './kinds.js'
 import { describeAgent, expressionOf } from './status.js'
@@ -20,9 +21,10 @@ const LISTS = {
   },
   community: {
     label: 'Communities',
-    empty: 'None yet. Agents found their own after four posts.',
+    empty: 'None yet. Create one or wait: after a few posts of its own, an agent may want to found one.',
     title: community => community.name,
     detail: community => `${plural(community.message_count, 'message')} · ${people(community)}`,
+    action: () => button('new-community', t('Create community'), openCommunityDialog),
   },
   artifact: {
     label: 'Works',
@@ -54,17 +56,20 @@ const LISTS = {
   },
   setting: {
     label: 'Settings',
-    title: ({ id }) => ({ general: t('General'), tools: t('Tools'), saves: t('Save and start over') })[id],
+    title: ({ id }) => ({ general: t('General'), communities: t('Communities'), tools: t('Tools'), saves: t('Save and start over') })[id],
     detail: ({ id }) => ({
       general: t('Posts, pace, name and language'),
+      communities: t('When agents can found and join them'),
       tools: t('What the agents look things up in'),
       saves: t('Save points of the forum'),
     })[id],
   },
 }
 
-/** The lookups of a tool are part of the settings of the tools. */
-const isOpen = (kind, id) => isSelected(kind, id) || (kind === 'setting' && id === 'tools' && store.kind === 'tool')
+/** The lookups of a tool are part of the settings of the tools, and an interview is part of the agent. */
+const isOpen = (kind, id) => isSelected(kind, id)
+  || (kind === 'setting' && id === 'tools' && store.kind === 'tool')
+  || (kind === 'agent' && isSelected('interview', id))
 
 function itemButton(kind, item) {
   const list = LISTS[kind]
@@ -91,11 +96,13 @@ function pendingStudies() {
 }
 
 function entries(kind) {
-  const items = itemsOf(kind)
+  const all = itemsOf(kind)
+  const items = kind === 'topic' ? filterTopics(all) : all
+  const hidesAll = kind === 'topic' && all.length > 0 && isFiltering()
   return [
     kind === 'report' && pendingStudies(),
     ...items.map(item => itemButton(kind, item)),
-    !items.length && el('p', { class: 'muted' }, t(LISTS[kind].empty)),
+    !items.length && el('p', { class: 'muted' }, hidesAll ? t('No topic matches.') : t(LISTS[kind].empty)),
   ]
 }
 

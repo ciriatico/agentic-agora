@@ -158,6 +158,23 @@ CREATE TABLE tool_uses (
 );
 CREATE INDEX tool_uses_by_agent ON tool_uses(agent_id);
 """,
+    """
+CREATE TABLE interviews (  -- what the user and each agent said to each other in private
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent_id INTEGER NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    by_agent INTEGER NOT NULL,
+    author TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at REAL NOT NULL,
+    thought TEXT NOT NULL
+);
+CREATE INDEX interviews_by_agent ON interviews(agent_id);
+ALTER TABLE settings ADD COLUMN founding TEXT NOT NULL DEFAULT 'sometimes';
+ALTER TABLE settings ADD COLUMN acts_before_founding INTEGER NOT NULL DEFAULT 4;
+ALTER TABLE settings ADD COLUMN max_communities INTEGER NOT NULL DEFAULT 5;
+ALTER TABLE settings ADD COLUMN communities_per_agent INTEGER NOT NULL DEFAULT 3;
+ALTER TABLE settings ADD COLUMN max_members INTEGER NOT NULL DEFAULT 8;
+""",
 )
 
 

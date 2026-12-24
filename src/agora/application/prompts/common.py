@@ -97,6 +97,10 @@ def chat(agent: Agent, name: str, messages: Sequence[Message], limit: int) -> st
     return "\n\n".join([f'Private chat of the community "{name}"', *shown])
 
 
+def conversation(agent: Agent, messages: Sequence[Message]) -> str:
+    return "\n\n".join(_line(agent, m) for m in messages)
+
+
 def findings(use: ToolUse | None) -> str:
     """What the agent has just looked up, to be used in what it writes next."""
     if use is None or not use.results:

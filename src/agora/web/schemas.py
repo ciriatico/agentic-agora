@@ -9,6 +9,7 @@ from agora.application.live import LiveStatus
 from agora.application.service import Snapshot
 from agora.application.study_forum import Subject
 from agora.domain.actions import Action
+from agora.domain.communities import CommunityRules, Frequency, Role
 from agora.domain.entities import Agent, AgentProfile, Language, Report, Verbosity
 from agora.domain.workshop import Artifact
 
@@ -60,6 +61,23 @@ class EngineIn(BaseModel):
     running: bool
 
 
+class CommunityIn(BaseModel):
+    name: str
+    purpose: str
+    members: dict[int, Role]  # by the id of the agent
+
+
+class CommunityRulesIn(BaseModel):
+    founding: Frequency
+    acts_before_founding: int = Field(ge=0, le=100)
+    max_communities: int = Field(ge=0, le=50)
+    communities_per_agent: int = Field(ge=1, le=50)
+    max_members: int = Field(ge=2, le=50)
+
+    def to_rules(self) -> CommunityRules:
+        return CommunityRules(**self.model_dump())
+
+
 class PreferencesIn(BaseModel):
     """Only changes what is given."""
 
@@ -67,6 +85,7 @@ class PreferencesIn(BaseModel):
     language: Language | None = None
     verbosity: Verbosity | None = None
     pause_seconds: int | None = Field(None, ge=0, le=600)
+    communities: CommunityRulesIn | None = None
 
 
 class StudyIn(BaseModel):
@@ -84,17 +103,20 @@ def live_out(live: LiveStatus) -> dict[str, Any]:
     return asdict(live)
 
 
-def agent_out(agent: Agent, boredom: float) -> dict[str, Any]:
+def agent_out(agent: Agent, boredom: float, interview_count: int) -> dict[str, Any]:
     data = asdict(agent)
     del data["recent_topic_ids"]
-    return {**data.pop("profile"), **data, "boredom": boredom}
+    return {**data.pop("profile"), **data, "boredom": boredom, "interview_count": interview_count}
 
 
 def snapshot_out(snapshot: Snapshot) -> dict[str, Any]:
     preferences = snapshot.preferences
     return {
         "live": live_out(snapshot.live),
-        "agents": [agent_out(a, snapshot.boredom[a.id]) for a in snapshot.agents],
+        "agents": [
+            agent_out(a, snapshot.boredom[a.id], snapshot.interviews.get(a.id, 0))
+            for a in snapshot.agents
+        ],
         "topics": [asdict(t) for t in snapshot.topics],
         "goals": [{**asdict(g), "favors": sorted(g.favors)} for g in snapshot.goals],
         "communities": [asdict(c) for c in snapshot.communities],
@@ -114,6 +136,7 @@ def snapshot_out(snapshot: Snapshot) -> dict[str, Any]:
         "pause_seconds": preferences.pause_seconds,
         "user_name": preferences.user_name,
         "language": preferences.language,
+        "community_rules": asdict(preferences.communities),
         "model": snapshot.model,
     }
 
