@@ -272,8 +272,12 @@ function showFixedPage(change) {
   return fixed
 }
 
+/** An open list of options would close if it were redrawn. */
+const isChoosing = () => document.activeElement?.matches('#reader select')
+
 export function renderReader(change) {
   const { selected } = store
+  if (change !== 'selection' && isChoosing()) return
   const split = SPLIT.has(selected?.kind)
   document.body.dataset.backstage = split && store.backstage ? 'on' : 'off'
   const talking = selectedItem('interview')

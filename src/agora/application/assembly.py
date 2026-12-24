@@ -50,7 +50,5 @@ def assemble(
     study = StudyForum(storage, generator, live, clock)
     interview = Interview(desk)
     engine = ForumEngine(storage, turn, study, interview, live, clock, rng)
-    service = ForumService(
-        desk, society, study, interview, engine, save_points, publisher, model.name
-    )
+    service = ForumService(desk, society, study, interview, engine, save_points, publisher, model)
     return Forum(engine, service, turn)

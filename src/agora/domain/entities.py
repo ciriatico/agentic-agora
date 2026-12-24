@@ -65,6 +65,7 @@ class AgentProfile:
     temperature: float = 1.0
     memory: str = ""
     verbosity: Verbosity | None = None  # None: follows the general one
+    model: str = ""  # that writes for it; empty: the default one
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "name", required_text(self.name, "the name", 40))

@@ -1,5 +1,6 @@
 import { api } from './api.js'
 import { $, el, plural } from './dom.js'
+import { fillModels, loadModels } from './models.js'
 import { t } from './i18n.js'
 import { ACTIVITIES } from './kinds.js'
 import { goalOf, select, store } from './store.js'
@@ -24,6 +25,9 @@ export function openAgentDialog(agent = null) {
   form.elements.goal.replaceChildren(
     el('option', { value: '' }, goal && !givenGoal ? t('The agent chooses (now: {name})', goal) : t('The agent chooses')),
     ...store.forum.goals.filter(g => g.enabled).map(g => el('option', { value: g.id }, g.name)))
+  const showModels = chosen => fillModels(form.elements.model, chosen, { inherits: true })
+  showModels(agent?.model ?? '')
+  loadModels().then(() => showModels(form.elements.model.value))
   const values = { temperature: 1, ...agent, goal: givenGoal }
   for (const field of form.elements) {
     if (field.name && field.name in values) field.value = values[field.name] ?? ''

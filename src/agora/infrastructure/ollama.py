@@ -1,12 +1,13 @@
 """LanguageModel on top of the Ollama API."""
 
+import asyncio
 import json
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from typing import Any
 
 import httpx
 
-from agora.application.ports import Chunk, ModelError, Prompt
+from agora.application.ports import Chunk, ModelError, ModelInfo, Prompt
 
 # Reading waits a long time because the first request may have to load the model.
 TIMEOUT = httpx.Timeout(10, read=300)
@@ -23,6 +24,38 @@ class OllamaModel:
     def name(self) -> str:
         return self._name
 
+    async def installed(self) -> Sequence[ModelInfo]:
+        models = (await self._request("GET", "/api/tags"))["models"]
+        kinds = await asyncio.gather(*(self._capabilities(m["name"]) for m in models))
+        return [
+            ModelInfo(m["name"], m["size"])
+            for m, kind in sorted(
+                zip(models, kinds, strict=True), key=lambda pair: str(pair[0]["name"]).lower()
+            )
+            if "completion" in kind  # leaves out those that only make embeddings
+        ]
+
+    async def _capabilities(self, name: str) -> Sequence[str]:
+        details = await self._request("POST", "/api/show", {"model": name})
+        return details.get("capabilities") or ["completion"]  # older versions do not say
+
+    async def _request(self, method: str, path: str, body: object = None) -> dict[str, Any]:
+        try:
+            response = await self._client.request(method, self._url + path, json=body, timeout=10)
+        except httpx.HTTPError as error:
+            raise self._unreachable(error) from error
+        if response.is_error:
+            raise ModelError("Ollama rejected the request: {error}", error=_error_text(response))
+        data: dict[str, Any] = response.json()
+        return data
+
+    def _unreachable(self, error: httpx.HTTPError) -> ModelError:
+        return ModelError(
+            "Could not reach Ollama at {url} ({error}). Trying again.",
+            url=self._url,
+            error=type(error).__name__,
+        )
+
     async def stream(self, prompt: Prompt) -> AsyncGenerator[Chunk, None]:
         request = self._client.stream(
             "POST", f"{self._url}/api/chat", json=self._body(prompt), timeout=TIMEOUT
@@ -38,15 +71,11 @@ class OllamaModel:
                     if line:
                         yield _chunk(json.loads(line))
         except httpx.HTTPError as error:
-            raise ModelError(
-                "Could not reach Ollama at {url} ({error}). Trying again.",
-                url=self._url,
-                error=type(error).__name__,
-            ) from error
+            raise self._unreachable(error) from error
 
     def _body(self, prompt: Prompt) -> dict[str, Any]:
         body: dict[str, Any] = {
-            "model": self._name,
+            "model": prompt.model or self._name,
             # With reasoning on, this model goes back to refusing adult themes, and it is slower.
             "think": False,
             "stream": True,

@@ -9,6 +9,7 @@ from agora.application.live import Phase
 from agora.application.ports import ModelError
 from agora.application.prompts.turn import LENGTHS
 from agora.application.study_forum import Subject
+from agora.application.turn.inner_life import InnerLife
 from agora.domain.entities import LifeEventKind, NotFoundError, ValidationError, Verbosity
 from agora.domain.safety import BlockedContentError
 
@@ -317,3 +318,34 @@ async def test_the_page_sees_the_wishes_and_what_was_drawn(forum):
     assert draw.drawn in draw.wishes
     forum.engine.stop()
     assert forum.live.draw is None
+
+
+async def test_each_agent_writes_with_its_own_model(running):
+    forum = running
+    ana, bia = forum.add(model="other"), forum.add("Bia")
+    forum.service.open_topic("T", "Hi")
+    models = lambda: {p.model for p in forum.model.prompts}  # noqa: E731
+    await forum.act(ana)
+    assert models() == {"other"}
+    forum.model.prompts.clear()
+    await forum.act(bia)
+    assert models() == {""}  # the one of the installation
+    assert forum.service.snapshot().model == "fake"
+
+    forum.service.set_model("other")
+    forum.service.set_agent_model(ana.id, "")
+    forum.service.set_agent_model(bia.id, "fake")
+    assert forum.service.snapshot().model == "other"
+    forum.model.prompts.clear()
+    await forum.act(ana)
+    assert models() == {"other"}
+    forum.model.prompts.clear()
+    await forum.act(bia)
+    assert models() == {"fake"}
+
+
+async def test_children_are_born_with_the_model_of_their_creator(forum):
+    ana = forum.add(model="other")
+    forum.model.answers |= {"name": "Lia", "age": 30, "persona": "Quiet."}
+    await InnerLife(forum.desk).create_agent(ana, "Alone.")
+    assert forum.storage.agents.list()[-1].profile.model == "other"
