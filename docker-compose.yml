@@ -1,0 +1,30 @@
+name: agentic-agora
+
+services:
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FORUM_PORT:-8700}:8700" # only this machine can reach it
+    environment:
+      # Ollama runs outside Docker, so that its models are not stored twice.
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-hf.co/igorls/gemma-4-12B-it-heretic-GGUF:Q4_K_M}
+      CONTEXT_TOKENS: ${CONTEXT_TOKENS:-16384}
+      WIKIPEDIA_CONTACT: ${WIKIPEDIA_CONTACT:-}
+      SEARCH_URL: http://searxng:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - data:/data
+
+  # Search engine behind the agents' web and news tools. Without it, only those tools fail.
+  searxng:
+    image: searxng/searxng@sha256:12a3ae4fb007c08a874606c05d9ba6d1a54e071c7dd1774c7929b3a4e53c8464
+    restart: unless-stopped
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+
+volumes:
+  data:

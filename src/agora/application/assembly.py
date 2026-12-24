@@ -1,0 +1,53 @@
+"""Puts the use cases together from the implementations chosen by the caller."""
+
+import random
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from agora.application.engine import ForumEngine
+from agora.application.generator import Generator
+from agora.application.live import LiveBoard
+from agora.application.ports import (
+    Clock,
+    EventPublisher,
+    LanguageModel,
+    SavePoints,
+    Storage,
+    Tool,
+)
+from agora.application.service import ForumService
+from agora.application.study_forum import StudyForum
+from agora.application.toolbox import ForumSearch, Toolbox
+from agora.application.turn.desk import Desk
+from agora.application.turn.society import Society
+from agora.application.turn.take_turn import TakeTurn
+from agora.domain.policies import ForumRules
+
+
+@dataclass(frozen=True)
+class Forum:
+    engine: ForumEngine
+    service: ForumService
+    turn: TakeTurn
+
+
+def assemble(
+    *,
+    storage: Storage,
+    save_points: SavePoints,
+    model: LanguageModel,
+    tools: Sequence[Tool],
+    publisher: EventPublisher,
+    clock: Clock,
+    rng: random.Random,
+) -> Forum:
+    live = LiveBoard(publisher, clock)
+    generator = Generator(model, live, storage.preferences)
+    toolbox = Toolbox([ForumSearch(storage), *tools], storage)
+    desk = Desk(storage, generator, live, toolbox, ForumRules(), clock, rng)
+    society = Society(desk)
+    turn = TakeTurn(desk, society)
+    study = StudyForum(storage, generator, live, clock)
+    engine = ForumEngine(storage, turn, study, live, clock, rng)
+    service = ForumService(desk, society, study, engine, save_points, publisher, model.name)
+    return Forum(engine, service, turn)

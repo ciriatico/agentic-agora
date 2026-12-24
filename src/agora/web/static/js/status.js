@@ -1,0 +1,90 @@
+import { api, attempt } from './api.js'
+import { $, el, render } from './dom.js'
+import { t } from './i18n.js'
+import { agentById, beingWritten, DRAFT, isDraftSelected, select, store } from './store.js'
+
+const WRITING = {
+  topic: live => (live.place_id ? t('writing in “{title}”', live) : t('opening {title}', live)),
+  community: live => t('speaking privately in “{title}”', live),
+  artifact: live => t('writing a work: {title}', live),
+  report: live => t('writing the report: {title}', live),
+}
+
+/** What the current agent is doing, in words. */
+export function describePhase(live) {
+  switch (live.phase) {
+    case 'reading': return t('reading and deciding')
+    case 'writing': return WRITING[live.place]?.(live) ?? t('writing')
+    case 'researching': return live.title ? t('looking up “{title}”', live) : t('deciding what to look up')
+    case 'working': return t('preparing a work: {title}', live)
+    case 'choosing': return t('choosing a goal')
+    case 'organizing': return live.title
+    case 'remembering': return t('updating its memory')
+    case 'reflecting': return t('looking at itself')
+    case 'creating': return t('inventing a new person')
+    case 'studying': return t('studying: {title}', { title: live.study_title }) + (live.study_progress && ` (${live.study_progress})`)
+    default: return ''
+  }
+}
+
+const elapsed = () =>
+  `${Math.max(0, Math.round(Date.now() / 1000 - store.forum.live.phase_started_at))} s`
+
+function describeIdle({ live, agents }) {
+  const active = agents.filter(agent => agent.active).length
+  if (!live.running) return t('The forum is paused')
+  if (!active) return t('No agent is on')
+  if (active === 1) return t('Only one agent is on: it has nobody to talk to')
+  return t('Between turns')
+}
+
+/** Leaves the field being edited alone. */
+function showValue(selector, value) {
+  if (document.activeElement !== $(selector)) $(selector).value = value
+}
+
+export function renderStatus() {
+  const { live, model } = store.forum
+  const who = live.study_title ? t('Anthropologist') : agentById(live.agent_id)?.name
+  if (live.phase && who) {
+    const writing = beingWritten()
+    render($('#now'),
+      el('span', { class: 'dot on' }),
+      el('span', {}, el('b', {}, who), ` ${t('is')} ${describePhase(live)} `,
+        el('span', { class: 'muted', id: 'elapsed' }, elapsed())),
+      writing && !isDraftSelected() &&
+        el('button', { type: 'button', 'data-key': 'watch', onclick: () => select(writing.kind, writing.id) },
+          writing.id === DRAFT ? t('Watch') : t('Open')),
+      live.study_title &&
+        el('button', { type: 'button', 'data-key': 'cancel', onclick: () => attempt(api.cancelStudies()) }, t('Cancel')))
+  } else {
+    render($('#now'), el('span', { class: 'dot' }), el('span', { class: 'muted' }, describeIdle(store.forum)))
+  }
+
+  showValue('#verbosity', store.forum.verbosity)
+  showValue('#language', store.forum.language)
+  showValue('#pause', store.forum.pause_seconds)
+  showValue('#user-name', store.forum.user_name)
+  $('#toggle').textContent = live.running ? t('Pause') : t('Start')
+  const problem = store.connected ? live.error : t("No connection to the forum's server. Reconnecting.")
+  $('#alert').textContent = problem
+  $('#alert').hidden = !problem
+  const speed = live.tokens_per_second ? ` · ${Math.round(live.tokens_per_second)} tokens/s` : ''
+  $('#model').textContent = model.split('/').pop() + speed
+}
+
+export function setupStatus() {
+  $('#toggle').addEventListener('click', () => store.forum && attempt(api.setRunning(!store.forum.live.running)))
+  $('#verbosity').addEventListener('change', event => attempt(api.setPreferences({ verbosity: event.target.value })))
+  $('#language').addEventListener('change', event => attempt(api.setPreferences({ language: event.target.value })))
+  $('#pause').addEventListener('change', event => {
+    const seconds = Math.min(600, Math.max(0, Math.round(Number(event.target.value) || 0)))
+    event.target.value = seconds
+    attempt(api.setPreferences({ pause_seconds: seconds }))
+  })
+  $('#user-name').addEventListener('change', async event => {
+    await attempt(api.setPreferences({ user_name: event.target.value }))
+    event.target.value = store.forum.user_name
+  })
+  setInterval(() => { if ($('#elapsed')) $('#elapsed').textContent = elapsed() }, 1000)
+}

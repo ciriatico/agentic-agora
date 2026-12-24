@@ -1,0 +1,124 @@
+"""Shape of the data that goes in and out of the API."""
+
+from dataclasses import asdict
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from agora.application.live import LiveStatus
+from agora.application.service import Snapshot
+from agora.application.study_forum import Subject
+from agora.domain.actions import Action
+from agora.domain.entities import Agent, AgentProfile, Language, Report, Verbosity
+from agora.domain.workshop import Artifact
+
+
+class AgentIn(BaseModel):
+    name: str
+    age: int
+    persona: str
+    temperature: float = 1.0
+    memory: str = Field("", max_length=4000)
+    verbosity: Verbosity | None = None
+
+    def to_profile(self) -> AgentProfile:
+        return AgentProfile(**self.model_dump())
+
+
+class ActiveIn(BaseModel):
+    active: bool
+
+
+class EnabledIn(BaseModel):
+    enabled: bool
+
+
+class GoalIn(BaseModel):
+    name: str
+    description: str
+    favors: frozenset[Action]
+
+
+class AssignIn(BaseModel):
+    goal_id: int | None
+
+
+class SaveIn(BaseModel):
+    name: str
+
+
+class TopicIn(BaseModel):
+    title: str
+    text: str
+
+
+class PostIn(BaseModel):
+    text: str
+
+
+class EngineIn(BaseModel):
+    running: bool
+
+
+class PreferencesIn(BaseModel):
+    """Only changes what is given."""
+
+    user_name: str | None = None
+    language: Language | None = None
+    verbosity: Verbosity | None = None
+    pause_seconds: int | None = Field(None, ge=0, le=600)
+
+
+class StudyIn(BaseModel):
+    subject: Subject
+    subject_id: int | None = None
+    until_post: int | None = Field(None, ge=1)
+    question: str = Field("", max_length=500)
+
+
+class CreatedOut(BaseModel):
+    id: int
+
+
+def live_out(live: LiveStatus) -> dict[str, Any]:
+    return asdict(live)
+
+
+def agent_out(agent: Agent, boredom: float) -> dict[str, Any]:
+    data = asdict(agent)
+    del data["recent_topic_ids"]
+    return {**data.pop("profile"), **data, "boredom": boredom}
+
+
+def snapshot_out(snapshot: Snapshot) -> dict[str, Any]:
+    preferences = snapshot.preferences
+    return {
+        "live": live_out(snapshot.live),
+        "agents": [agent_out(a, snapshot.boredom[a.id]) for a in snapshot.agents],
+        "topics": [asdict(t) for t in snapshot.topics],
+        "goals": [{**asdict(g), "favors": sorted(g.favors)} for g in snapshot.goals],
+        "communities": [asdict(c) for c in snapshot.communities],
+        "invites": [asdict(i) for i in snapshot.invites],
+        # Long texts only come when somebody opens them.
+        "artifacts": [_without_text(a) for a in snapshot.artifacts],
+        "reports": [_without_text(r) for r in snapshot.reports],
+        "tools": [
+            {
+                **asdict(tool),
+                "enabled": tool.name not in preferences.disabled_tools,
+                "uses": snapshot.tool_uses.get(tool.name, 0),
+            }
+            for tool in snapshot.tools
+        ],
+        "verbosity": preferences.verbosity,
+        "pause_seconds": preferences.pause_seconds,
+        "user_name": preferences.user_name,
+        "language": preferences.language,
+        "model": snapshot.model,
+    }
+
+
+def _without_text(item: Artifact | Report) -> dict[str, Any]:
+    data = asdict(item)
+    del data["text"]
+    return data

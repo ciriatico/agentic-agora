@@ -1,0 +1,8 @@
+# Only the app reaches this search engine, through Docker's internal network.
+use_default_settings: true
+server:
+  secret_key: "unused-outside-the-internal-network"
+  limiter: false
+search:
+  safe_search: 1
+  formats: [html, json]

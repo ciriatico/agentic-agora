@@ -1,0 +1,132 @@
+import sqlite3
+from collections.abc import Sequence
+
+from agora.domain.communities import Community, Invite, Member, Message, Role
+from agora.domain.entities import NotFoundError
+from agora.infrastructure.sqlite.database import new_id, require_change
+
+GONE = "This community no longer exists."
+NOT_MEMBER = "This agent is not part of the community."
+
+
+class SqliteCommunities:
+    def __init__(self, db: sqlite3.Connection) -> None:
+        self._db = db
+
+    def list(self) -> Sequence[Community]:
+        rows = self._db.execute("SELECT * FROM communities ORDER BY id")
+        return [self._community(r) for r in rows]
+
+    def get(self, community_id: int) -> Community:
+        row = self._db.execute("SELECT * FROM communities WHERE id = ?", (community_id,)).fetchone()
+        if row is None:
+            raise NotFoundError(GONE)
+        return self._community(row)
+
+    def add(self, name: str, purpose: str, founder_id: int, at: float) -> int:
+        with self._db:
+            community_id = new_id(
+                self._db.execute(
+                    "INSERT INTO communities (name, purpose) VALUES (?, ?)", (name, purpose)
+                )
+            )
+            self._insert_member(community_id, founder_id, Role.ADMIN, at)
+        return community_id
+
+    def delete(self, community_id: int) -> None:
+        self._change("DELETE FROM communities WHERE id = ?", (community_id,), GONE)
+
+    def add_member(self, community_id: int, agent_id: int, at: float) -> None:
+        with self._db:
+            self._insert_member(community_id, agent_id, Role.MEMBER, at)
+
+    def set_role(self, community_id: int, agent_id: int, role: Role) -> None:
+        self._change(
+            "UPDATE members SET role = ? WHERE community_id = ? AND agent_id = ?",
+            (role, community_id, agent_id),
+            NOT_MEMBER,
+        )
+
+    def remove_member(self, community_id: int, agent_id: int) -> None:
+        self._change(
+            "DELETE FROM members WHERE community_id = ? AND agent_id = ?",
+            (community_id, agent_id),
+            NOT_MEMBER,
+        )
+
+    def messages(self, community_id: int) -> Sequence[Message]:
+        rows = self._db.execute(
+            "SELECT * FROM messages WHERE community_id = ? ORDER BY id", (community_id,)
+        )
+        return [
+            Message(r["author"], r["text"], r["created_at"], r["agent_id"], r["thought"], r["id"])
+            for r in rows
+        ]
+
+    def add_message(self, community_id: int, message: Message) -> None:
+        self.get(community_id)
+        with self._db:
+            self._db.execute(
+                "INSERT INTO messages (community_id, agent_id, author, text, created_at, thought) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    community_id,
+                    message.agent_id,
+                    message.author,
+                    message.text,
+                    message.created_at,
+                    message.thought,
+                ),
+            )
+
+    def invites(self) -> Sequence[Invite]:
+        rows = self._db.execute("SELECT * FROM invites ORDER BY id")
+        return [
+            Invite(r["id"], r["community_id"], r["inviter"], r["agent_id"], r["text"]) for r in rows
+        ]
+
+    def add_invite(self, community_id: int, inviter: str, agent_id: int, text: str) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT INTO invites (community_id, inviter, agent_id, text) VALUES (?, ?, ?, ?)",
+                (community_id, inviter, agent_id, text),
+            )
+
+    def delete_invite(self, invite_id: int) -> None:
+        self._change(
+            "DELETE FROM invites WHERE id = ?", (invite_id,), "This invitation no longer exists."
+        )
+
+    def _change(self, sql: str, values: tuple[object, ...], gone: str) -> None:
+        with self._db:
+            require_change(self._db.execute(sql, values), gone)
+
+    def _insert_member(self, community_id: int, agent_id: int, role: Role, at: float) -> None:
+        self._db.execute(
+            "INSERT INTO members (community_id, agent_id, role, joined_at) VALUES (?, ?, ?, ?)",
+            (community_id, agent_id, role, at),
+        )
+
+    def _community(self, row: sqlite3.Row) -> Community:
+        members = self._db.execute(
+            "SELECT m.*, a.name FROM members m JOIN agents a ON a.id = m.agent_id "
+            "WHERE m.community_id = ? ORDER BY m.joined_at, m.rowid",
+            (row["id"],),
+        )
+        # System notices do not count as anybody speaking.
+        spoken = self._db.execute(
+            "SELECT COUNT(*) AS n, (SELECT agent_id FROM messages WHERE community_id = $id "
+            "AND agent_id IS NOT NULL ORDER BY id DESC LIMIT 1) AS last_agent_id "
+            "FROM messages WHERE community_id = $id",
+            {"id": row["id"]},
+        ).fetchone()
+        return Community(
+            id=row["id"],
+            name=row["name"],
+            purpose=row["purpose"],
+            members=tuple(
+                Member(m["agent_id"], m["name"], Role(m["role"]), m["joined_at"]) for m in members
+            ),
+            message_count=spoken["n"],
+            last_agent_id=spoken["last_agent_id"],
+        )

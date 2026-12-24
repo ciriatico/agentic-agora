@@ -1,0 +1,115 @@
+import pytest
+from conftest import FakeModel
+from fastapi.testclient import TestClient
+
+from agora.infrastructure.settings import Settings
+from agora.web.app import create_app
+
+AGENT = {"name": "Ana", "age": 30, "persona": "Curious."}
+
+
+@pytest.fixture
+def client(tmp_path):
+    app = create_app(Settings(database_path=tmp_path / "f.db"), lambda *_: FakeModel())
+    with TestClient(app, base_url="http://localhost") as client:
+        yield client
+
+
+def test_serves_the_page_and_its_modules(client):
+    assert "Agentic Agora" in client.get("/").text
+    assert "javascript" in client.get("/js/main.js").headers["content-type"]
+
+
+def test_agent_lifecycle(client):
+    agent_id = client.post("/api/agents", json=AGENT).json()["id"]
+    url = f"/api/agents/{agent_id}"
+    assert client.put(url, json={**AGENT, "name": "Bia"}).status_code == 204
+    assert client.put(f"{url}/active", json={"active": False}).status_code == 204
+    assert client.delete(url).status_code == 204
+    assert client.delete(url).status_code == 404
+
+
+def test_topics_and_replies(client):
+    topic_id = client.post("/api/topics", json={"title": "T", "text": "Hi"}).json()["id"]
+    url = f"/api/topics/{topic_id}"
+    assert client.post(f"{url}/posts", json={"text": "Again"}).status_code == 201
+    assert [p["text"] for p in client.get(f"{url}/posts").json()] == ["Hi", "Again"]
+    assert client.delete(url).status_code == 204
+    assert client.get(f"{url}/posts").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("body", "message"), [({**AGENT, "age": 17}, "age must"), ({**AGENT, "age": "x"}, "age")]
+)
+def test_invalid_agents_get_a_readable_message(client, body, message):
+    response = client.post("/api/agents", json=body)
+    assert response.status_code == 422
+    assert message in response.json()["detail"]
+
+
+def test_other_sites_are_rejected(client):
+    assert client.get("/api/health", headers={"host": "evil.example"}).status_code == 400
+    blocked = client.post("/api/agents/1/turns", headers={"origin": "https://evil.example"})
+    assert blocked.status_code == 403
+    allowed = client.post("/api/agents/1/turns", headers={"origin": "http://localhost"})
+    assert allowed.status_code == 202
+
+
+def test_history_studies_and_reports(client):
+    agent_id = client.post("/api/agents", json=AGENT).json()["id"]
+    assert client.get(f"/api/agents/{agent_id}/history").json()[0]["kind"] == "birth"
+    study = {"subject": "agent", "subject_id": agent_id}
+    assert client.post("/api/studies", json=study).status_code == 202
+    assert client.post("/api/studies", json={"subject": "agent"}).status_code == 422
+    assert client.delete("/api/studies").status_code == 204
+    assert client.get("/api/reports/99").status_code == 404
+
+
+def test_reset(client):
+    client.post("/api/topics", json={"title": "T", "text": "Hi"})
+    assert client.post("/api/reset").status_code == 204
+    assert client.get("/api/topics/1/posts").status_code == 404
+
+
+def test_preferences(client):
+    assert client.patch("/api/preferences", json={"user_name": "Reader"}).status_code == 204
+    client.post("/api/topics", json={"title": "T", "text": "Hi"})
+    assert client.get("/api/topics/1/posts").json()[0]["author"] == "Reader"
+    assert client.patch("/api/preferences", json={"pause_seconds": -1}).status_code == 422
+
+
+def test_goals_communities_and_library(client):
+    goal = {"name": "Cupid", "description": "Match couples.", "favors": ["chat"]}
+    goal_id = client.post("/api/goals", json=goal).json()["id"]
+    assert client.post("/api/goals", json={**goal, "favors": ["fly"]}).status_code == 422
+    assert client.put("/api/agents/1/goal", json={"goal_id": goal_id}).status_code == 204
+    assert client.put("/api/agents/99/goal", json={"goal_id": goal_id}).status_code == 404
+    url = f"/api/goals/{goal_id}"
+    assert client.put(f"{url}/enabled", json={"enabled": False}).status_code == 204
+    assert client.delete(url).status_code == 204
+    assert client.delete(url).status_code == 404
+    assert client.get("/api/communities/1/messages").status_code == 404
+    assert client.get("/api/artifacts/1").status_code == 404
+
+
+def test_tools(client):
+    assert client.get("/api/tools/news/uses").json() == []
+    assert client.put("/api/tools/news/enabled", json={"enabled": False}).status_code == 204
+    assert client.put("/api/tools/bomb/enabled", json={"enabled": True}).status_code == 404
+
+
+def test_save_and_go_back(client):
+    client.post("/api/topics", json={"title": "T", "text": "Hi"})
+    assert client.post("/api/saves", json={"name": "Point"}).status_code == 201
+    client.post("/api/reset")
+    [point] = client.get("/api/saves").json()
+    assert client.post(f"/api/saves/{point['id']}/restore").status_code == 204
+    assert client.get("/api/topics/1/posts").json()[0]["text"] == "Hi"
+    assert client.delete(f"/api/saves/{point['id']}").status_code == 204
+    assert client.delete(f"/api/saves/{point['id']}").status_code == 404
+
+
+def test_verbosity(client):
+    assert client.patch("/api/preferences", json={"verbosity": "line"}).status_code == 204
+    assert client.patch("/api/preferences", json={"verbosity": "huge"}).status_code == 422
+    assert client.post("/api/agents", json={**AGENT, "verbosity": "free"}).status_code == 201

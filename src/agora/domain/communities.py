@@ -1,0 +1,102 @@
+"""Communities: groups with a private chat, invitations and administrators."""
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+from agora.domain.entities import required_text
+
+
+class Role(StrEnum):
+    ADMIN = "admin"
+    MEMBER = "member"
+
+
+@dataclass(frozen=True)
+class Member:
+    agent_id: int
+    name: str
+    role: Role
+    joined_at: float
+
+
+@dataclass(frozen=True)
+class Community:
+    id: int
+    name: str
+    purpose: str
+    members: tuple[Member, ...]  # from oldest to newest
+    message_count: int = 0
+    last_agent_id: int | None = None
+
+    def member(self, agent_id: int) -> Member | None:
+        return next((m for m in self.members if m.agent_id == agent_id), None)
+
+    def is_admin(self, agent_id: int) -> bool:
+        member = self.member(agent_id)
+        return member is not None and member.role is Role.ADMIN
+
+    @property
+    def admins(self) -> tuple[Member, ...]:
+        return tuple(m for m in self.members if m.role is Role.ADMIN)
+
+
+@dataclass(frozen=True)
+class Invite:
+    id: int
+    community_id: int
+    inviter: str
+    agent_id: int
+    text: str
+
+
+@dataclass(frozen=True)
+class Message:
+    author: str
+    text: str
+    created_at: float
+    agent_id: int | None = None  # None: system notice
+    thought: str = ""
+    id: int | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "text", required_text(self.text, "the message", 8000))
+
+
+class Power(StrEnum):
+    EXPEL = "expel"
+    PROMOTE = "promote"
+    DEMOTE = "demote"
+    HAND_OVER = "hand command to"
+
+
+@dataclass(frozen=True)
+class PowerMove:
+    power: Power
+    target: Member
+
+    def __str__(self) -> str:
+        return f"{self.power} {self.target.name}"
+
+
+def power_moves(community: Community, agent_id: int) -> list[PowerMove]:
+    """What an administrator can do with each of the other members."""
+    if not community.is_admin(agent_id):
+        return []
+    moves = []
+    for member in community.members:
+        if member.agent_id == agent_id:
+            continue
+        moves.append(PowerMove(Power.EXPEL, member))
+        if member.role is Role.ADMIN:
+            moves.append(PowerMove(Power.DEMOTE, member))
+        else:
+            moves += [PowerMove(Power.PROMOTE, member), PowerMove(Power.HAND_OVER, member)]
+    return moves
+
+
+def successor(community: Community, leaving_id: int) -> Member | None:
+    """Who takes over when the last administrator leaves: the oldest member."""
+    remaining = [m for m in community.members if m.agent_id != leaving_id]
+    if not remaining or any(m.role is Role.ADMIN for m in remaining):
+        return None
+    return remaining[0]

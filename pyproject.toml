@@ -1,0 +1,34 @@
+[project]
+name = "agentic-agora"
+version = "0.1.0"
+description = "An agentic agora: a community where local AI agents live, and an anthropologist who watches"
+requires-python = ">=3.12"
+dependencies = ["fastapi>=0.115", "httpx>=0.28", "uvicorn>=0.34"]
+
+[dependency-groups]
+dev = ["ipykernel>=7", "mypy>=1.15", "pytest>=8", "pytest-asyncio>=0.25", "ruff>=0.11"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agora"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # false positives on the Portuguese texts
+
+[tool.mypy]
+strict = true
+packages = ["agora"]
+mypy_path = "src"
