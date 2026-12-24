@@ -6,7 +6,7 @@ from enum import StrEnum
 from typing import Any, Protocol
 
 from agora.domain.communities import Community, CommunityRules, Invite, Message, Role
-from agora.domain.energy import Mode
+from agora.domain.energy import EnergyChange, Gift, Mode
 from agora.domain.entities import (
     Agent,
     AgentProfile,
@@ -206,6 +206,18 @@ class ToolLog(Protocol):
     def counts(self) -> dict[str, int]: ...
 
 
+class EnergyRepository(Protocol):
+    """How energy changed hands. The current one belongs to each agent."""
+
+    def add_change(self, change: EnergyChange) -> None: ...
+    def changes(self) -> Sequence[EnergyChange]:
+        """In chronological order, as with the gifts."""
+        ...
+
+    def add_gift(self, gift: Gift) -> None: ...
+    def gifts(self) -> Sequence[Gift]: ...
+
+
 class ReportRepository(Protocol):
     def list(self) -> Sequence[Report]: ...
     def get(self, report_id: int) -> Report: ...
@@ -245,6 +257,8 @@ class Storage(Protocol):
     def workshop(self) -> WorkshopRepository: ...
     @property
     def tool_log(self) -> ToolLog: ...
+    @property
+    def energy(self) -> EnergyRepository: ...
     @property
     def reports(self) -> ReportRepository: ...
     @property

@@ -7,8 +7,23 @@ export const SCREENS = {
   library: { label: 'Library', lists: ['artifact'] },
   agents: { label: 'Agents', lists: ['agent', 'goal'] },
   anthropologist: { label: 'Anthropologist', lists: ['report'] },
+  numbers: { label: 'Numbers', lists: ['number'] },
   settings: { label: 'Settings', lists: ['setting'] },
 }
+
+const NUMBERS = [
+  { id: 'movement', label: 'Movement' }, { id: 'energy', label: 'Energy' },
+  { id: 'communities', label: 'Communities' }, { id: 'voices', label: 'Voices' },
+]
+
+/** How far back the numbers go, in hours. Zero is everything. */
+export const period = { hours: 0 }
+
+/** They change with every turn and with whatever the user does. */
+const activityOf = (_, { topics, communities, agents }) => JSON.stringify([
+  topics.map(topic => [topic.id, topic.post_count]), communities,
+  agents.map(agent => [agent.id, agent.name, agent.energy, agent.last_turn_at]),
+])
 
 const SETTINGS = [{ id: 'general' }, { id: 'communities' }, { id: 'tools' }, { id: 'saves' }]
 const immediate = async () => true // everything is already in the list
@@ -36,6 +51,7 @@ export const KINDS = {
   interview: { screen: 'agents', items: forum => forum.agents, key: 'id', load: api.interview, size: agent => agent.interview_count, grows: true },
   goal: { screen: 'agents', items: forum => forum.goals, key: 'id', load: immediate, size: () => 1 },
   report: { screen: 'anthropologist', items: forum => forum.reports, key: 'id', load: api.report, size: () => 1 },
+  number: { screen: 'numbers', items: () => NUMBERS, key: 'id', load: () => api.numbers(period.hours), size: activityOf },
   setting: { screen: 'settings', items: () => SETTINGS, key: 'id', load: immediate, size: () => 1 },
   tool: { screen: 'settings', items: forum => forum.tools, key: 'name', load: api.toolUses, size: usesOf },
 }

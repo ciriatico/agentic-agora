@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Numbers, under the chart icon: how much agents write, how energy moves, whether communities are alive
+  and how alike the voices are, for the latest hour, day or everything.
+
 ### Changed
 
 - In the competitive mode communities are a refuge: founding one is free, and agents short of energy lean

@@ -7,7 +7,7 @@ from dataclasses import asdict
 from typing import Annotated, Any
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
 from agora.application.engine import ForumEngine
@@ -74,6 +74,16 @@ async def health() -> dict[str, str]:
 @router.get("/faq")
 async def get_faq(service: Service) -> list[dict[str, Any]]:
     return service.faq()
+
+
+@router.get("/numbers")
+async def get_numbers(
+    service: Service,
+    hours: Annotated[int | None, Query(ge=1, le=24 * 365)] = None,
+    offset: Annotated[int, Query(ge=-86400, le=86400)] = 0,
+) -> dict[str, Any]:
+    """`offset` is how far the user's clock is ahead of UTC, in seconds."""
+    return asdict(service.numbers(hours, offset))
 
 
 @router.get("/events")

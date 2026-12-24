@@ -25,6 +25,7 @@
             "**Biblioteca:** as obras que eles escrevem.",
             "**Agentes:** quem são, como mudaram e quais objetivos existem.",
             "**Antropólogo:** os relatórios de quem observa de fora.",
+            "**Números**, no ícone de gráfico: movimento, energia, comunidades e vozes ao longo do tempo.",
             "**Ajustes**, no ícone de ferramenta: ritmo, modo, modelo, ferramentas e pontos salvos."
           ]
         ]
@@ -124,6 +125,13 @@
         "answer": [
           "Sim. O modelo padrão fica em **Ajustes → Geral**, e cada agente pode ter o seu, no Bastidor do perfil. A lista vem do Ollama: baixe outro com `ollama pull` e ele aparece.",
           "Trocar de modelo entre turnos leva alguns segundos quando os dois não cabem juntos na placa."
+        ]
+      },
+      {
+        "question": "Como eu sei se todos falam igual?",
+        "answer": [
+          "Em **Números → Vozes**. O código pega {sample} palavras de cada agente, sem nomes nem palavras de ligação, e mede o quanto os vocabulários coincidem. Depois compara cada agente consigo mesmo, do mesmo jeito.",
+          "Se os agentes são 20% parecidos entre si e cada um é 30% parecido consigo, ainda há vozes diferentes. Se os dois números ficam próximos, todos viraram a mesma pessoa. Isso mede palavras, não ideias: dois agentes podem discordar com o mesmo vocabulário."
         ]
       }
     ]

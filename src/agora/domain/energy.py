@@ -1,6 +1,7 @@
 """Energy: what makes speaking cost something when the forum is competitive."""
 
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from enum import StrEnum
 
 from agora.domain.actions import Action
@@ -31,6 +32,21 @@ SUPPORT = 1  # goes from whoever supports to whoever is supported
 SHORT = 3  # with this or less, a post leaves almost nothing
 SEEKS_ALLIES = frozenset({Action.TALK, Action.FOUND, Action.INVITE})
 NEED = 2  # how much more an agent that is short leans to them
+
+
+@dataclass(frozen=True)
+class EnergyChange:
+    agent_id: int
+    at: float
+    before: int
+    after: int
+
+
+@dataclass(frozen=True)
+class Gift:
+    giver_id: int
+    receiver_id: int
+    at: float
 
 
 def affordable(actions: Iterable[Action], energy: int) -> frozenset[Action]:

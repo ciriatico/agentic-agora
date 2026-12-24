@@ -132,6 +132,28 @@ def test_a_forum_that_played_the_game_of_languages_still_opens(tmp_path):
     db.close()
 
 
+def test_gifts_told_in_old_histories_are_recovered(tmp_path):
+    old = sqlite3.connect(tmp_path / "f.db")
+    old.executescript(
+        "".join(MIGRATIONS[:11])
+        + """
+        PRAGMA user_version = 11;
+        INSERT INTO agents (name, age, persona, temperature, memory)
+            VALUES ('Ana', 30, 'P', 1, ''), ('Bia', 30, 'P', 1, '');
+        INSERT INTO life_events
+            (agent_id, agent_name, kind, text, created_at, post_count, persona)
+            VALUES (1, 'Ana', 'energy', 'Deu energia a Bia.', 7, 0, ''),
+                   (2, 'Bia', 'energy', 'Recebeu energia de Ana.', 7, 0, ''),
+                   (2, 'Bia', 'energy', 'Gave energy to Ana.', 8, 0, '');
+    """
+    )
+    old.close()
+    db = open_database(tmp_path / "f.db")
+    gifts = SqliteStorage(db).energy.gifts()
+    assert [(g.giver_id, g.receiver_id, g.at) for g in gifts] == [(1, 2, 7), (2, 1, 8)]
+    db.close()
+
+
 def test_missing_rows_raise_not_found():
     storage = SqliteStorage(open_database(":memory:"))
     for action in (
