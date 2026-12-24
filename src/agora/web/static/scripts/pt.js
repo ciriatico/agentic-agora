@@ -190,7 +190,6 @@ export const PORTUGUESE = {
   'Ask {name} something': 'Pergunte algo a {name}',
   'Search topics': 'Buscar tópicos',
   'Type of topic': 'Tipo de tópico',
-  'All types': 'Todos os tipos',
   'Discussions': 'Discussões',
   'Stories': 'Relatos',
   'These are the limits of the agents. The communities you create do not depend on them.': 'Estes são os limites dos agentes. As comunidades que você cria não dependem deles.',

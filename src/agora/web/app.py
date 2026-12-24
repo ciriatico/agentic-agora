@@ -6,11 +6,12 @@ import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
+from typing import Any
 
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -30,6 +31,17 @@ from agora.infrastructure.web_tools import web_tools
 from agora.web.routes import router
 
 STATIC = Path(__file__).parent / "static"
+
+
+class PageFiles(StaticFiles):
+    """Makes the browser check every file, or it could mix the page of one version with the scripts
+    of another. Unchanged files are not sent again."""
+
+    def file_response(self, *args: Any, **kwargs: Any) -> Response:
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
 
 ModelFactory = Callable[[httpx.AsyncClient, Settings], LanguageModel]
 
@@ -77,7 +89,7 @@ def create_app(
     app.add_exception_handler(ForumError, _forum_error)
     app.add_exception_handler(RequestValidationError, _invalid_request)
     app.include_router(router)
-    app.mount("/", StaticFiles(directory=STATIC, html=True))
+    app.mount("/", PageFiles(directory=STATIC, html=True))
     return app
 
 

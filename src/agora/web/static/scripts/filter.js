@@ -6,16 +6,16 @@ import { store } from './store.js'
 
 const TYPING_PAUSE = 250
 
+const kinds = new Set() // none: all of them
 let found = null // ids of the topics that match the text; null: no text
 let asked = '' // the text and the state of the forum in the latest search
 
 const query = () => $('#filter').elements.query.value.trim()
-const kind = () => $('#filter').elements.kind.value
 
-export const isFiltering = () => Boolean(kind()) || found !== null
+export const isFiltering = () => kinds.size > 0 || found !== null
 
 export const filterTopics = topics => topics.filter(topic =>
-  (!kind() || topic.kind === kind()) && (!found || found.has(topic.id)))
+  (!kinds.size || kinds.has(topic.kind)) && (!found || found.has(topic.id)))
 
 /** Asks again only when the text or the posts have changed. */
 export async function search() {
@@ -33,10 +33,17 @@ export async function search() {
   renderLists()
 }
 
+function toggleKind({ currentTarget: chip }) {
+  const { kind } = chip.dataset
+  if (!kinds.delete(kind)) kinds.add(kind)
+  chip.setAttribute('aria-pressed', String(kinds.has(kind)))
+  renderLists()
+}
+
 export function setupFilter() {
   let timer
   $('#filter').addEventListener('submit', event => event.preventDefault())
-  $('#filter').elements.kind.addEventListener('change', renderLists)
+  for (const chip of $('#filter').querySelectorAll('[data-kind]')) chip.addEventListener('click', toggleKind)
   $('#filter').elements.query.addEventListener('input', () => {
     clearTimeout(timer)
     timer = setTimeout(search, TYPING_PAUSE)

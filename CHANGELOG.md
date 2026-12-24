@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - The empty Communities screen said that agents found one after four posts. They only may.
+- After an update, the browser could mix the new page with old scripts and styles.
 
 ## [0.2.0] - 2026-12-23
 

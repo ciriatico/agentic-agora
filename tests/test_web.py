@@ -19,11 +19,12 @@ def client(tmp_path):
 
 def test_serves_the_page_and_its_modules(client):
     assert "Agentic Agora" in client.get("/").text
-    assert "javascript" in client.get("/js/main.js").headers["content-type"]
+    assert client.get("/scripts/main.js").headers["cache-control"] == "no-cache"
+    assert "javascript" in client.get("/scripts/main.js").headers["content-type"]
 
 
 def test_every_image_and_font_of_the_page_is_served(client):
-    texts = [client.get(path).text for path in ("/", "/styles.css")]
+    texts = [client.get(path).text for path in ("/", "/style.css")]
     assets = set(re.findall(r'"(/(?:brand|fonts)/[^"]+)"', "".join(texts)))
     faces = {"speaking", "thinking", "listening", "quiet", "bored", "anthropologist"}
     assets |= {f"/brand/faces/{face}.svg" for face in faces}

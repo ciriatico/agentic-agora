@@ -28,7 +28,7 @@ size is 20 px for the logo and 120 px wide for the signature. The name is always
 ## Color
 
 Paint with the tokens at the top of
-[`styles.css`](../../src/agora/web/static/styles.css), never with loose values.
+[`style.css`](../../src/agora/web/static/style.css), never with loose values.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|

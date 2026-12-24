@@ -202,7 +202,7 @@ uv run uvicorn --factory agora.web.app:create_app --port 8700 --reload
 ```
 
 Code, comments and prompts are in English. Texts shown to the user are written in English too and
-translated in `application/translation.py` (server) and `web/static/js/pt.js` (page); a test fails if
+translated in `application/translation.py` (server) and `web/static/scripts/pt.js` (page); a test fails if
 one is missing.
 
 Colors, fonts, the logo and the faces follow the [visual identity](docs/brand/README.md).

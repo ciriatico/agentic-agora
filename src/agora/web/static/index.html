@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agentic Agora</title>
 <link rel="icon" href="/brand/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/styles.css">
-<script type="module" src="/js/main.js"></script>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/scripts/main.js"></script>
 </head>
 <body>
 <header>
@@ -18,9 +18,10 @@
 <div id="alert" role="alert" hidden></div>
 <main>
   <section id="lists-column" aria-label="What is on the forum">
+    <div id="list-head"></div>
     <form id="filter" role="search">
       <input name="query" type="search" aria-label="Search topics" placeholder="Search topics">
-      <select name="kind" aria-label="Type of topic"><option value="">All types</option><option value="discussion">Discussions</option><option value="story">Stories</option><option value="artifact">Works</option></select>
+      <div role="group" aria-label="Type of topic"><button type="button" data-kind="discussion" aria-pressed="false">Discussions</button><button type="button" data-kind="story" aria-pressed="false">Stories</button><button type="button" data-kind="artifact" aria-pressed="false">Works</button></div>
     </form>
     <div id="list"></div>
     <div id="roster-box">

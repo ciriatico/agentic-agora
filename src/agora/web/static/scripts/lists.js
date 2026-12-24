@@ -106,8 +106,11 @@ function entries(kind) {
   ]
 }
 
-const group = kind => el('section', { class: 'group' },
-  el('div', { class: 'heading' }, el('h2', {}, t(LISTS[kind].label)), LISTS[kind].action?.()),
+const heading = kind =>
+  el('div', { class: 'heading' }, el('h2', {}, t(LISTS[kind].label)), LISTS[kind].action?.())
+
+/** The heading of the topics stays apart, above the filter, which is never redrawn while in use. */
+const group = kind => el('section', { class: 'group' }, kind !== 'topic' && heading(kind),
   ...entries(kind).filter(Boolean))
 
 const hasNews = kind => KINDS[kind].grows && store.kind !== kind && itemsOf(kind).some(item => unreadCount(kind, item) > 0)
@@ -121,5 +124,6 @@ export function renderLists() {
       'aria-current': screen === name && 'page', class: news && 'news', title: news && t('Something new'),
     })
   }))
+  render($('#list-head'), screen === 'square' && heading('topic'))
   render($('#list'), ...SCREENS[screen].lists.map(group))
 }
