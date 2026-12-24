@@ -23,13 +23,14 @@ class Writer:
         posts = desk.storage.topics.posts(topic.id)
         prompt = prompts.reply_prompt(agent, topic, posts, research, length, desk.rng)
         writing = await desk.generator.write(prompt, agent.profile.name)
-        desk.storage.topics.add_post(topic.id, self._post(agent, writing))
+        post_id = desk.storage.topics.add_post(topic.id, self._post(agent, writing))
+        desk.credit(research, post_id=post_id)
         desk.live.saved()
 
     async def discuss(self, agent: Agent, research: ToolUse | None, length: Verbosity) -> None:
         topics = self._desk.storage.topics.list()
         prompt = prompts.discussion_prompt(agent, topics, research, length)
-        await self._open(agent, prompt, TopicKind.DISCUSSION)
+        await self._open(agent, prompt, TopicKind.DISCUSSION, research)
 
     async def tell_story(self, agent: Agent, length: Verbosity) -> None:
         prompt = prompts.story_prompt(agent, self._desk.storage.topics.list(), length)
@@ -43,17 +44,21 @@ class Writer:
         prompt = prompts.message_prompt(agent, community, messages, research, length)
         writing = await desk.generator.write(prompt, agent.profile.name)
         message = Message(agent.profile.name, writing.text, desk.clock(), agent.id, writing.thought)
-        desk.storage.communities.add_message(community.id, message)
+        message_id = desk.storage.communities.add_message(community.id, message)
+        desk.credit(research, message_id=message_id)
         desk.live.saved()
 
-    async def _open(self, agent: Agent, prompt: Prompt, kind: TopicKind) -> None:
+    async def _open(
+        self, agent: Agent, prompt: Prompt, kind: TopicKind, research: ToolUse | None = None
+    ) -> None:
         desk = self._desk
         title = desk.say("a personal story" if kind is TopicKind.STORY else "a new topic")
         desk.live.start_writing(Place.TOPIC, title)
         writing = await desk.generator.write(prompt, agent.profile.name)
         # Without a title, the first words of the text will do.
         name = writing.title or " ".join(writing.text.split()[:8])[:120]
-        desk.storage.topics.add(name, self._post(agent, writing), kind)
+        topic_id = desk.storage.topics.add(name, self._post(agent, writing), kind)
+        desk.credit(research, post_id=desk.storage.topics.posts(topic_id)[0].id)
         desk.live.saved()
 
     def _post(self, agent: Agent, writing: Writing) -> Post:

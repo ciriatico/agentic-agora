@@ -194,6 +194,44 @@ ALTER TABLE settings ADD COLUMN parts_per_work INTEGER NOT NULL DEFAULT 4;
 UPDATE goals SET favors = favors || ',write_together'
 WHERE author = '' AND ',' || favors || ',' LIKE '%,write,%';
 """,
+    """
+CREATE TABLE tool_use_links (  -- what was written with the results of each use; one target per row
+    use_id INTEGER NOT NULL REFERENCES tool_uses(id) ON DELETE CASCADE,
+    post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
+    message_id INTEGER REFERENCES messages(id) ON DELETE CASCADE,
+    project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE
+);
+CREATE UNIQUE INDEX tool_use_links_once ON tool_use_links(
+    use_id, IFNULL(post_id, 0), IFNULL(message_id, 0), IFNULL(project_id, 0)
+);
+CREATE INDEX tool_use_links_by_post ON tool_use_links(post_id);
+CREATE INDEX tool_use_links_by_message ON tool_use_links(message_id);
+CREATE INDEX tool_use_links_by_project ON tool_use_links(project_id);
+-- For older uses: what the agent wrote next, if nobody wrote in between. Stories ignore results.
+INSERT INTO tool_use_links (use_id, post_id)
+SELECT u.id, p.id FROM tool_uses u
+JOIN posts p ON p.agent_id = u.agent_id AND p.created_at BETWEEN u.created_at AND u.created_at + 60
+JOIN topics t ON t.id = p.topic_id
+WHERE u.results <> '[]'
+AND NOT (t.kind = 'story' AND p.id = (SELECT MIN(id) FROM posts WHERE topic_id = t.id))
+AND NOT EXISTS (
+    SELECT 1 FROM posts WHERE created_at >= u.created_at AND created_at < p.created_at
+)
+AND NOT EXISTS (
+    SELECT 1 FROM messages WHERE created_at >= u.created_at AND created_at < p.created_at
+);
+INSERT INTO tool_use_links (use_id, message_id)
+SELECT u.id, m.id FROM tool_uses u
+JOIN messages m
+ON m.agent_id = u.agent_id AND m.created_at BETWEEN u.created_at AND u.created_at + 60
+WHERE u.results <> '[]' AND m.work_id IS NULL
+AND NOT EXISTS (
+    SELECT 1 FROM posts WHERE created_at >= u.created_at AND created_at < m.created_at
+)
+AND NOT EXISTS (
+    SELECT 1 FROM messages WHERE created_at >= u.created_at AND created_at < m.created_at
+);
+""",
 )
 
 

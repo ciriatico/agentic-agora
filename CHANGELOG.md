@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Each lookup leads to the post, message or work written with its results.
+
 ### Fixed
 
 - The first letters of a text being written could show up twice until it was finished.
