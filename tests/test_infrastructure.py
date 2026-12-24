@@ -5,7 +5,7 @@ import httpx
 import pytest
 from conftest import profile
 
-from agora.application.ports import Event, EventKind, ModelError, Prompt, ToolError
+from agora.application.ports import Event, EventKind, ModelError, ModelInfo, Prompt, ToolError
 from agora.domain.entities import Language, NotFoundError, Post, TopicKind
 from agora.infrastructure.event_bus import MAX_PENDING, EventBus
 from agora.infrastructure.ollama import OllamaModel
@@ -51,6 +51,20 @@ async def test_ollama_errors_become_model_errors():
         await collect(lambda _: httpx.Response(404, json={"error": "model not found"}))
     with pytest.raises(ModelError, match="out of memory"):
         await collect(lambda _: httpx.Response(200, text='{"error": "out of memory"}'))
+
+
+async def test_ollama_lists_the_models_that_write():
+    def handler(request):
+        if request.url.path == "/api/tags":
+            names = ["writer", "embedder", "Another"]
+            return httpx.Response(200, json={"models": [{"name": n, "size": 5} for n in names]})
+        name = json.loads(request.content)["model"]
+        kind = "embedding" if name == "embedder" else "completion"
+        return httpx.Response(200, json={"capabilities": [kind]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        models = await OllamaModel(client, "http://ollama", "m", 4096).installed()
+    assert models == [ModelInfo("Another", 5), ModelInfo("writer", 5)]
 
 
 def test_database_persists_and_seeds_only_once(tmp_path):

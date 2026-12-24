@@ -232,6 +232,10 @@ AND NOT EXISTS (
     SELECT 1 FROM messages WHERE created_at >= u.created_at AND created_at < m.created_at
 );
 """,
+    """
+ALTER TABLE agents ADD COLUMN model TEXT NOT NULL DEFAULT '';  -- empty: the default one
+ALTER TABLE settings ADD COLUMN model TEXT NOT NULL DEFAULT '';  -- empty: the one in OLLAMA_MODEL
+""",
 )
 
 

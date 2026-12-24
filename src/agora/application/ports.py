@@ -41,6 +41,7 @@ class Prompt:
     temperature: float
     max_tokens: int
     json_schema: dict[str, Any] | None = None
+    model: str = ""  # empty: the default one
 
 
 @dataclass(frozen=True)
@@ -49,9 +50,21 @@ class Chunk:
     tokens_per_second: float | None = None  # only in the last chunk
 
 
+@dataclass(frozen=True)
+class ModelInfo:
+    name: str
+    size: int  # in bytes
+
+
 class LanguageModel(Protocol):
     @property
-    def name(self) -> str: ...
+    def name(self) -> str:
+        """The model that answers prompts that do not name one."""
+        ...
+
+    async def installed(self) -> Sequence[ModelInfo]:
+        """The models that can write. Raises ModelError if they cannot be listed."""
+        ...
 
     def stream(self, prompt: Prompt) -> AsyncGenerator[Chunk, None]: ...
 
@@ -76,6 +89,7 @@ class AgentRepository(Protocol):
     ) -> int: ...
     def update(self, agent_id: int, profile: AgentProfile) -> None: ...
     def set_active(self, agent_id: int, active: bool) -> None: ...
+    def set_model(self, agent_id: int, model: str) -> None: ...
     def set_memory(self, agent_id: int, memory: str) -> None: ...
     def record_turn(self, agent_id: int, at: float) -> None: ...
     def delete(self, agent_id: int) -> None: ...
@@ -201,6 +215,7 @@ class Preferences:
     language: Language = Language.ENGLISH
     disabled_tools: frozenset[str] = field(default_factory=frozenset)
     communities: CommunityRules = field(default_factory=CommunityRules)
+    model: str = ""  # the default one; empty: the one of the installation
 
 
 class PreferenceRepository(Protocol):

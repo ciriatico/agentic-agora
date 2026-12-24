@@ -164,6 +164,14 @@ def test_interviews_communities_and_search(client):
     )
 
 
+def test_choosing_models(client):
+    assert [m["name"] for m in client.get("/api/models").json()] == ["fake", "other"]
+    assert client.put("/api/agents/1/model", json={"model": "other"}).status_code == 204
+    assert client.put("/api/agents/99/model", json={"model": "other"}).status_code == 404
+    assert client.patch("/api/preferences", json={"model": "other"}).status_code == 204
+    assert client.patch("/api/preferences", json={"model": ""}).status_code == 422
+
+
 async def test_the_page_never_shows_a_piece_of_the_draft_twice(forum, monkeypatch):
     monkeypatch.setattr(routes, "KEEP_ALIVE_SECONDS", 0.01)
     board, bus = forum.desk.live, EventBus()

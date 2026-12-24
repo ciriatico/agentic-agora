@@ -1,5 +1,7 @@
 """What conversations do to an agent: memory, changes of persona and the creation of others."""
 
+from dataclasses import replace
+
 from agora.application.live import Phase
 from agora.application.prompts import inner_life as prompts
 from agora.application.prompts.inner_life import Experience
@@ -46,6 +48,8 @@ class InnerLife:
             )
             return
         reason = desk.say("Created by {creator}, who felt: {mood}", creator=creator, mood=thought)
+        # It is born with the model that imagined it.
+        profile = replace(profile, model=parent.profile.model)
         desk.storage.agents.add(profile, desk.clock(), reason, parent.id)
         desk.live.saved()
 

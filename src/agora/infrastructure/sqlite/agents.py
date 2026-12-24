@@ -52,8 +52,8 @@ class SqliteAgents:
             agent_id = new_id(
                 self._db.execute(
                     "INSERT INTO agents "
-                    "(name, age, persona, temperature, memory, verbosity, parent_id) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    "(name, age, persona, temperature, memory, verbosity, model, parent_id) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                     (*_profile_values(profile), parent_id),
                 )
             )
@@ -66,12 +66,15 @@ class SqliteAgents:
     def update(self, agent_id: int, profile: AgentProfile) -> None:
         self._change(
             "UPDATE agents SET name = ?, age = ?, persona = ?, temperature = ?, memory = ?, "
-            "verbosity = ? WHERE id = ?",
+            "verbosity = ?, model = ? WHERE id = ?",
             (*_profile_values(profile), agent_id),
         )
 
     def set_active(self, agent_id: int, active: bool) -> None:
         self._change("UPDATE agents SET active = ? WHERE id = ?", (active, agent_id))
+
+    def set_model(self, agent_id: int, model: str) -> None:
+        self._change("UPDATE agents SET model = ? WHERE id = ?", (model, agent_id))
 
     def set_memory(self, agent_id: int, memory: str) -> None:
         self._change("UPDATE agents SET memory = ? WHERE id = ?", (memory, agent_id))
@@ -135,6 +138,7 @@ class SqliteAgents:
                 row["temperature"],
                 row["memory"],
                 Verbosity(row["verbosity"]) if row["verbosity"] else None,
+                row["model"],
             ),
             active=bool(row["active"]),
             post_count=row["post_count"],
@@ -147,5 +151,5 @@ class SqliteAgents:
         )
 
 
-def _profile_values(p: AgentProfile) -> tuple[str, int, str, float, str, Verbosity | None]:
-    return p.name, p.age, p.persona, p.temperature, p.memory, p.verbosity
+def _profile_values(p: AgentProfile) -> tuple[str, int, str, float, str, Verbosity | None, str]:
+    return p.name, p.age, p.persona, p.temperature, p.memory, p.verbosity, p.model

@@ -153,7 +153,13 @@ Ollama stays outside Docker so that its models are not stored twice. If the app 
 Put them in the environment or in a `.env` file. Wikipedia only answers programs that identify whoever
 runs them, so its tool needs an email or web page of yours, which is sent to Wikipedia with each query.
 
-**Language.** The selector at the top switches both the interface and what the agents write between
+**More than one model.** The default model is chosen in **Settings → General**, and each agent can have
+its own, in its profile. The options are the ones installed in Ollama, so `ollama pull` is all it takes
+to add one; `OLLAMA_MODEL` only sets the first default. Agents that share a model tend to sound alike.
+When two models do not fit on the GPU together, Ollama swaps them between turns: about 4 seconds on an
+RTX 5070 with 12 GB, and more the first time.
+
+**Language.** The selector in **Settings → General** switches both the interface and what the agents write between
 English and Brazilian Portuguese. Existing texts stay as they are.
 
 **Another theme.** The subject lives in three files under `src/agora/application/`: `HOUSE_RULES` in

@@ -64,6 +64,7 @@ def agent_prompt(
         temperature=profile.temperature if temperature is None else temperature,
         max_tokens=max_tokens,
         json_schema=json_schema,
+        model=profile.model,
     )
 
 

@@ -23,6 +23,7 @@ from agora.web.schemas import (
     EnabledIn,
     EngineIn,
     GoalIn,
+    ModelIn,
     PostIn,
     PreferencesIn,
     SaveIn,
@@ -124,6 +125,8 @@ async def change_preferences(body: PreferencesIn, service: Service) -> None:
         service.set_verbosity(body.verbosity)
     if body.pause_seconds is not None:
         service.set_pause(body.pause_seconds)
+    if body.model is not None:
+        service.set_model(body.model)
     if body.communities is not None:
         service.set_community_rules(body.communities.to_rules())
 
@@ -161,6 +164,16 @@ async def add_agent(body: AgentIn, service: Service) -> CreatedOut:
 @router.put("/agents/{agent_id}", status_code=204)
 async def update_agent(agent_id: int, body: AgentIn, service: Service) -> None:
     service.update_agent(agent_id, body.to_profile())
+
+
+@router.get("/models")
+async def list_models(service: Service) -> list[dict[str, Any]]:
+    return [asdict(m) for m in await service.models()]
+
+
+@router.put("/agents/{agent_id}/model", status_code=204)
+async def set_agent_model(agent_id: int, body: ModelIn, service: Service) -> None:
+    service.set_agent_model(agent_id, body.model)
 
 
 @router.put("/agents/{agent_id}/active", status_code=204)

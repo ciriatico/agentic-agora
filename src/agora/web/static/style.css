@@ -985,6 +985,17 @@ summary {
   cursor: pointer;
 }
 
+/* On the dark side, where the light fields would shout. */
+.back select {
+  background: transparent;
+  border-color: currentcolor;
+}
+
+.back option {
+  color: var(--ink);
+  background: var(--surface);
+}
+
 button.link {
   background: none;
   border: 0;

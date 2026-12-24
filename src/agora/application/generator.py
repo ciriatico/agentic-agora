@@ -41,9 +41,12 @@ class Generator:
         guarded: bool = True,
     ) -> str:
         """With `guarded`, stops generating as soon as the text trips the safety guard."""
-        language = LANGUAGE_NAMES[self._preferences.get().language]
+        preferences = self._preferences.get()
+        language = LANGUAGE_NAMES[preferences.language]
         order = f"\n\nWrite everything in {language}, whatever language the material is in."
-        prompt = replace(prompt, system=prompt.system + order)
+        prompt = replace(
+            prompt, system=prompt.system + order, model=prompt.model or preferences.model
+        )
         raw = ""
         # aclosing makes sure that canceling the turn also stops generation on the model server
         async with aclosing(self._model.stream(prompt)) as chunks:
