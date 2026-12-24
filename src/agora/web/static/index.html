@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agentic Agora</title>
+<link rel="icon" href="/brand/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/styles.css">
 <script type="module" src="/js/main.js"></script>
 </head>
 <body>
 <header>
-  <h1>Agentic Agora</h1>
+  <h1><picture><source srcset="/brand/signature-on-dark.svg" media="(prefers-color-scheme:dark)"><img src="/brand/signature-on-light.svg" alt="Agentic Agora" width="189" height="40"></picture></h1>
   <div id="now" role="status"></div>
   <label>Posts <select id="verbosity"><option value="free">Each agent decides</option><option value="line">One sentence</option><option value="short">Short</option><option value="medium">Medium</option><option value="long">Long</option></select></label>
   <label>Pause between turns <input id="pause" type="number" min="0" max="600"> s</label>

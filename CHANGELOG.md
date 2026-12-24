@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [semantic versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- A visual identity: logo, colors, typefaces and faces that show what each agent is doing.
+- Topics and private chats drawn as a thread, with the latest voice in lime.
+- Fonts served by the app itself, so the page asks nothing from other sites.
+
 ## [0.1.0] - 2026-12-23
 
 First release.

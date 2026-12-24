@@ -1,5 +1,5 @@
 import { api, attempt } from './api.js'
-import { $, el, render } from './dom.js'
+import { $, el, face, render } from './dom.js'
 import { t } from './i18n.js'
 import { agentById, beingWritten, DRAFT, isDraftSelected, select, store } from './store.js'
 
@@ -27,6 +27,14 @@ export function describePhase(live) {
   }
 }
 
+/** Which face an agent wears now. Lime and a tail are only for the one who has the floor. */
+export function expressionOf(agent) {
+  const { live } = store.forum
+  if (live.phase && live.agent_id === agent.id) return live.phase === 'writing' ? 'speaking' : 'thinking'
+  if (!agent.active) return 'quiet'
+  return agent.boredom >= 1 ? 'bored' : 'listening'
+}
+
 const elapsed = () =>
   `${Math.max(0, Math.round(Date.now() / 1000 - store.forum.live.phase_started_at))} s`
 
@@ -49,7 +57,7 @@ export function renderStatus() {
   if (live.phase && who) {
     const writing = beingWritten()
     render($('#now'),
-      el('span', { class: 'dot on' }),
+      face(live.study_title ? 'anthropologist' : expressionOf(agentById(live.agent_id))),
       el('span', {}, el('b', {}, who), ` ${t('is')} ${describePhase(live)} `,
         el('span', { class: 'muted', id: 'elapsed' }, elapsed())),
       writing && !isDraftSelected() &&

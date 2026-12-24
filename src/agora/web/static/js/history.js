@@ -8,10 +8,12 @@ const LABELS = {
   joined: 'Entered a community', declined: 'Refused an invitation', left: 'Left a community', expelled: 'Was expelled', power: 'Change of power',
 }
 
+/** What the brand's pink is for: disputes over power. */
+const TENSE = new Set(['expelled', 'power'])
+
 function eventEntry(event) {
-  const minor = event.kind === 'silence'
-  return el('article', { class: minor ? 'life-event minor' : 'life-event' },
-    el('b', {}, t(LABELS[event.kind])),
+  return el('article', { class: 'life-event' },
+    el('b', TENSE.has(event.kind) ? { class: 'tension' } : {}, t(LABELS[event.kind])),
     el('span', { class: 'muted' }, ` · ${formatTime(event.created_at)} · ${plural(event.post_count, 'post')}`),
     el('p', {}, event.text),
     event.persona && el('p', { class: 'muted' }, t('Persona: {persona}', event)))

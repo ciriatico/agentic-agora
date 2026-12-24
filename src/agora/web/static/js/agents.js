@@ -3,7 +3,7 @@ import { openAgentDialog } from './dialogs.js'
 import { $, avatar, button, el, plural, render, toggle } from './dom.js'
 import { openHistory } from './history.js'
 import { t } from './i18n.js'
-import { describePhase } from './status.js'
+import { describePhase, expressionOf } from './status.js'
 import { agentById, goalOf, store } from './store.js'
 
 function describeAgent(agent, live, speaking) {
@@ -50,14 +50,14 @@ function agentCard(agent) {
 
   return el('article', { class: ['agent', speaking && 'speaking', !agent.active && 'off'].filter(Boolean).join(' ') },
     el('div', { class: 'agent-head' },
-      avatar(agent.name, agent.id),
+      avatar(agent.name, agent.id, expressionOf(agent)),
       el('div', {},
         el('b', {}, agent.name),
         el('span', { class: 'muted' }, ` ${agent.age} · ${plural(agent.post_count, 'post')}`),
         el('div', { class: 'agent-status' }, describeAgent(agent, live, speaking)),
         el('div', { class: 'muted' }, describeLife(agent))),
       toggle(`active-${agent.id}`, t('{name} is on', agent), agent.active, on => attempt(api.setAgentActive(agent.id, on)))),
-    speaking && live.thought && el('p', { class: 'agent-thought' }, `“${live.thought}”`),
+    speaking && live.thought && el('p', { class: 'agent-thought' }, live.thought),
     ...agentTies(agent),
     el('div', { class: 'actions' },
       button(`speak-${agent.id}`, t('Speak'), () => attempt(api.askToSpeak(agent.id)),

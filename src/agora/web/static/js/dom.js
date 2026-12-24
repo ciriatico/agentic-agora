@@ -21,12 +21,13 @@ export function render(container, ...children) {
   if (focused) $(`[data-key="${CSS.escape(focused)}"]`, container)?.focus()
 }
 
-export function avatar(name, agentId) {
-  const initial = name.replace(/^(Irmã|Irmão|Dona|Sister|Brother|Mrs?\.?|Dra?\.?) /, '')[0].toUpperCase()
-  const node = el('span', { class: agentId ? 'avatar' : 'avatar me', 'aria-hidden': 'true' }, initial)
-  if (agentId) node.style.setProperty('--h', (agentId * 137.5 + 200) % 360)
-  return node
-}
+/** A face stands for an agent, never for a person: whoever is not an agent gets an initial. */
+export const face = expression =>
+  el('img', { class: 'avatar', src: `/brand/faces/${expression}.svg`, alt: '', width: 36, height: 36 })
+
+export const avatar = (name, agentId, expression = 'listening') => (agentId
+  ? face(expression)
+  : el('span', { class: 'avatar person', 'aria-hidden': 'true' }, name[0].toUpperCase()))
 
 /** Both forms are looked up in the dictionary. */
 export const plural = (count, one, many = `${one}s`) => `${count} ${t(count === 1 ? one : many)}`

@@ -1,7 +1,8 @@
 import { api, attempt } from './api.js'
 import { ACTIVITIES } from './kinds.js'
-import { $, avatar, button, el, formatTime, plural, render, toggle } from './dom.js'
+import { $, avatar, button, el, face, formatTime, plural, render, toggle } from './dom.js'
 import { t } from './i18n.js'
+import { expressionOf } from './status.js'
 import { agentById, isDraftSelected, selectedItem, store } from './store.js'
 
 const NEAR_BOTTOM = 80
@@ -14,29 +15,44 @@ function keepAtBottom(force, update) {
   if (follow) box.scrollTop = box.scrollHeight
 }
 
-const postCard = ({ author, agent_id: agentId, text, thought }, when) => el('article', { class: 'post' },
-  el('header', {}, avatar(author, agentId), el('b', {}, author), el('span', { class: 'muted' }, when)),
-  thought && el('div', { class: 'thought muted' }, `“${thought}”`),
-  el('p', {}, text))
+const postCard = ({ author, agent_id: agentId, text, thought }, when, expression) => el('article', { class: 'post' },
+  avatar(author, agentId, expression),
+  el('div', { class: 'bubble' },
+    el('header', {}, el('b', {}, author), el('span', { class: 'muted' }, when)),
+    thought && el('div', { class: 'thought' }, thought),
+    el('p', {}, text)))
 
 /** Without an agent, it is a system notice. */
-const messageCard = message => (message.agent_id
-  ? postCard(message, formatTime(message.created_at))
+const messageCard = (message, expression) => (message.agent_id
+  ? postCard(message, formatTime(message.created_at), expression)
   : el('p', { class: 'notice muted' }, message.text))
 
 function draftCard() {
   const { live } = store.forum
   const agent = agentById(live.agent_id)
   if (!agent) return null
-  const card = postCard({ author: agent.name, agent_id: agent.id, text: live.draft, thought: live.thought }, t('writing now'))
+  const card = postCard({ author: agent.name, agent_id: agent.id, text: live.draft, thought: live.thought }, t('writing now'), 'speaking')
   card.classList.add('live')
   $('p', card).id = 'draft'
   return card
 }
 
-const draftText = () => el('div', { class: 'report', id: 'draft' }, store.forum.live.draft)
+/** The posts and, last, the one being written. Only the last voice has the floor. */
+function thread(card) {
+  const draft = isDraftSelected() && draftCard()
+  const said = store.content ?? []
+  const last = draft ? -1 : said.length - 1
+  return el('div', { class: 'thread' }, ...said.map((item, i) => card(item, i === last ? 'speaking' : 'listening')), draft)
+}
 
-const heading = (title, onDelete) => el('div', { class: 'heading' }, el('h2', {}, title),
+const member = (id, name, note) => {
+  const agent = agentById(id)
+  return el('span', { class: 'member' }, avatar(name, id, agent && expressionOf(agent)), name, note)
+}
+
+const draftText = (style = 'report') => el('div', { class: style, id: 'draft' }, store.forum.live.draft)
+
+const heading = (title, onDelete, picture) => el('div', { class: 'heading' }, picture, el('h2', {}, title),
   onDelete && button('delete-selected', t('Delete'), onDelete))
 
 const confirmed = (question, action) => () => confirm(question) && attempt(action())
@@ -55,8 +71,7 @@ const VIEWS = {
     return [
       heading(topic?.title ?? store.forum.live.title, topic && confirmed(
         t('Delete the topic “{title}” and {posts}?', { title: topic.title, posts: plural(topic.post_count, 'post') }), () => api.deleteTopic(topic.id))),
-      ...(store.content ?? []).map(post => postCard(post, formatTime(post.created_at))),
-      isDraftSelected() && draftCard(),
+      thread((post, expression) => postCard(post, formatTime(post.created_at), expression)),
     ]
   },
   community(community) {
@@ -66,12 +81,10 @@ const VIEWS = {
         t('Delete the community “{name}” and its chat? The agents stay on the forum.', community),
         () => api.deleteCommunity(community.id))),
       el('p', {}, community.purpose),
-      el('p', { class: 'members' }, ...community.members.map(member =>
-        el('span', { class: 'member' }, avatar(member.name, member.agent_id), member.name,
-          member.role === 'admin' && el('span', { class: 'badge' }, t('Admin'))))),
+      el('p', { class: 'members' }, ...community.members.map(({ agent_id: id, name, role }) =>
+        member(id, name, role === 'admin' && el('span', { class: 'badge tension' }, t('Admin'))))),
       invited && el('p', { class: 'muted' }, t('Unanswered invitation: {names}', { names: invited })),
-      ...(store.content ?? []).map(messageCard),
-      isDraftSelected() && draftCard(),
+      thread(messageCard),
     ]
   },
   artifact(artifact) {
@@ -91,10 +104,8 @@ const VIEWS = {
       el('p', { class: 'muted' }, t('Favors: {activities}. {origin}', {
         activities: goal.favors.map(name => t(ACTIVITIES[name])).join(', '), origin: origin(goal),
       })),
-      el('p', { class: 'members' }, ...goal.followers.map(({ agent_id: id, given_by_user: given }) => {
-        const { name } = agentById(id)
-        return el('span', { class: 'member' }, avatar(name, id), name, given && el('span', { class: 'badge' }, t('Given by you')))
-      })),
+      el('p', { class: 'members' }, ...goal.followers.map(({ agent_id: id, given_by_user: given }) =>
+        member(id, agentById(id).name, given && el('span', { class: 'badge' }, t('Given by you'))))),
       !goal.followers.length && el('p', { class: 'muted' }, t('Nobody follows this goal right now.')),
       el('div', { class: 'actions' }, button('delete-selected', t('Delete goal'), confirmed(
         t('Delete the goal “{name}”? Whoever follows it chooses another.', goal), () => api.deleteGoal(goal.id)))),
@@ -113,20 +124,20 @@ const VIEWS = {
     ]
   },
   report(report) {
-    if (!report) return [heading(store.forum.live.title), draftText()]
+    if (!report) return [heading(store.forum.live.title, null, face('anthropologist')), draftText('report backstage')]
     return [
-      heading(report.title, confirmed(t('Delete this report?'), () => api.deleteReport(report.id))),
-      store.content && el('div', { class: 'report' }, store.content.text),
+      heading(report.title, confirmed(t('Delete this report?'), () => api.deleteReport(report.id)), face('anthropologist')),
+      store.content && el('div', { class: 'report backstage' }, store.content.text),
     ]
   },
 }
 
 /** A lookup made by an agent, with its results folded. */
-const useCard = use => el('article', { class: 'post' },
-  el('header', {}, avatar(use.agent_name, use.agent_id), el('b', {}, use.agent_name),
+const useCard = use => el('article', { class: 'record' },
+  el('header', {}, avatar(use.agent_name, use.agent_id, 'thinking'), el('b', {}, use.agent_name),
     el('span', { class: 'muted' }, formatTime(use.created_at))),
-  use.reason && el('div', { class: 'thought muted' }, `“${use.reason}”`),
-  el('p', {}, use.query),
+  use.reason && el('div', { class: 'thought' }, use.reason),
+  el('p', { class: 'query' }, use.query),
   use.error
     ? el('p', { class: 'form-error' }, use.error)
     : el('details', {}, el('summary', { class: 'muted' }, plural(use.results.length, 'result')),

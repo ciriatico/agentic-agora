@@ -1,13 +1,56 @@
+/* Tokens of the visual identity: see docs/brand/README.md. No loose colors below this block. */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/fonts/space-grotesk.woff2") format("woff2");
+  font-weight: 300 700;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/fonts/ibm-plex-sans-400.woff2") format("woff2");
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/fonts/ibm-plex-sans-600.woff2") format("woff2");
+  font-weight: 600;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+}
+
 :root {
   color-scheme: light dark;
-  --background: light-dark(#eef0f3,#14161b);
-  --surface: light-dark(#fff,#1c1f26);
-  --border: light-dark(#d5d9e0,#303540);
-  --text: light-dark(#1b1f27,#e4e7ed);
-  --muted: light-dark(#596172,#98a1b3);
-  --accent: light-dark(#a01f4b,#f07a9f);
-  --on-accent: light-dark(#fff,#1b0b12);
-  --error: light-dark(#8f2c00,#ffb08a);
+  --night: #0a1411;
+  --ground: light-dark(#f6faf7,#0a1411);
+  --surface: light-dark(#ffffff,#13261f);
+  --ink: light-dark(#10211b,#e9f5ee);
+  --muted: light-dark(#4c6358,#9db5aa);
+  --line: light-dark(#cbdad1,#2b4439);
+  --action: light-dark(#123b2f,#b9f227);
+  --on-action: light-dark(#e4f5e9,#0a1411);
+  --connector: light-dark(#17805f,#b9f227);
+  --tension: light-dark(#b81e5e,#ff8db8);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+  --space-6: 64px;
+  --radius-sm: 8px;
+  --radius-md: 20px;
+  --radius-pill: 999px;
+  --font-display: "Space Grotesk",system-ui,sans-serif;
+  --font-text: "IBM Plex Sans",system-ui,sans-serif;
+  --font-mono: "IBM Plex Mono",ui-monospace,monospace;
+  --title: 700 24px/30px var(--font-display);
+  --body: 400 16px/25px var(--font-text);
+  --caption: 400 14px/20px var(--font-text);
+  --backstage: 400 14px/22px var(--font-mono); /* what the other agents do not see */
 }
 
 * {
@@ -19,9 +62,9 @@ body {
   height: 100dvh;
   display: grid;
   grid-template-rows: auto auto 1fr;
-  background: var(--background);
-  color: var(--text);
-  font: 15px/1.5 system-ui,"Segoe UI",sans-serif;
+  background: var(--ground);
+  color: var(--ink);
+  font: var(--body);
 }
 
 button,
@@ -34,20 +77,20 @@ textarea {
 
 button {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 5px 11px;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-pill);
+  padding: 5px 14px;
   cursor: pointer;
 }
 
 button:hover {
-  border-color: var(--muted);
+  border-color: var(--ink);
 }
 
 button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
   font-weight: 600;
 }
 
@@ -57,16 +100,16 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--action);
   outline-offset: 2px;
 }
 
 input,
 select,
 textarea {
-  background: var(--background);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  background: var(--ground);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-sm);
   padding: 7px 9px;
   width: 100%;
 }
@@ -79,13 +122,14 @@ h1,
 h2,
 h3 {
   margin: 0;
-  line-height: 1.25;
+  font: var(--title);
+  letter-spacing: -.01em;
   text-wrap: balance;
 }
 
 .muted {
   color: var(--muted);
-  font-size: 13px;
+  font: var(--caption);
 }
 
 [hidden] {
@@ -99,16 +143,16 @@ header {
   gap: 8px 16px;
   padding: 10px 18px;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 
 header h1 {
-  font-size: 17px;
+  line-height: 0;
 }
 
 #now {
   flex: 1;
-  min-width: 220px;
+  min-width: 200px;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -117,19 +161,20 @@ header h1 {
 
 #now button {
   padding: 2px 9px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 header label {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 
 header select {
   width: auto;
+  max-width: 116px;
   padding: 4px 6px;
 }
 
@@ -139,19 +184,20 @@ header input {
 }
 
 header input.wide {
-  width: 110px;
+  width: 96px;
 }
 
 #alert {
   padding: 8px 18px;
-  color: var(--error);
+  font-weight: 600;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-block: 2px solid var(--ink);
 }
 
 main {
+  grid-row: 3;
   display: grid;
-  grid-template-columns: 300px minmax(0,1fr) 320px;
+  grid-template-columns: 310px minmax(0,1fr) 340px;
   min-height: 0;
 }
 
@@ -161,11 +207,11 @@ main>section {
 }
 
 #lists-column {
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--line);
 }
 
 #agents-column {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--line);
 }
 
 .heading {
@@ -176,8 +222,8 @@ main>section {
   margin-bottom: 10px;
 }
 
-.heading h2 {
-  font-size: 15px;
+#agents-column .heading h2 {
+  font: 700 18px/24px var(--font-display);
 }
 
 .item {
@@ -186,8 +232,9 @@ main>section {
   text-align: left;
   background: none;
   border-color: transparent;
-  padding: 8px 10px;
+  padding: 10px var(--space-3);
   margin-bottom: 2px;
+  border-radius: var(--radius-md);
 }
 
 .item:hover {
@@ -196,23 +243,21 @@ main>section {
 
 .item[aria-current=true] {
   background: var(--surface);
-  border-color: var(--border);
+  border-color: var(--muted);
 }
 
 .item b {
   display: block;
   font-weight: 600;
-  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .item .unread {
-  color: var(--accent);
+  color: var(--ink);
   font-weight: 600;
 }
 
 #reader-column {
-  background: var(--surface);
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -225,37 +270,75 @@ main>section {
 }
 
 #reader>* {
-  max-width: 37rem;
+  max-width: 42rem;
   margin-inline: auto;
 }
 
 #reader .heading {
-  margin-bottom: 18px;
+  margin-bottom: var(--space-4);
   align-items: flex-start;
 }
 
 #reader .heading h2 {
-  font-size: 23px;
+  flex: 1;
+}
+
+.thread {
+  --face: 36px;
+  --gap: 12px;
 }
 
 .post {
-  padding: 14px 0;
-  border-top: 1px solid var(--border);
+  position: relative;
+  display: flex;
+  gap: var(--gap);
+  margin-top: var(--space-4);
 }
 
-.post header {
+/* As in the logo: every voice hangs from the one before, one step to the right of the first. */
+.post~.post {
+  margin-left: var(--space-5);
+}
+
+.post:has(+.post)::after {
+  content: "";
+  position: absolute;
+  top: var(--face);
+  bottom: calc(-1 * var(--space-4));
+  left: calc(var(--face) / 2 - 1.5px);
+  border-left: 3px solid var(--connector);
+}
+
+.post:has(+.post):not(.post~.post)::after {
+  bottom: calc(-1 * var(--space-4) - var(--face) / 2 - 1.5px);
+  width: calc(var(--space-5) - var(--face) / 2 + 1.5px);
+  border-bottom: 3px solid var(--connector);
+  border-bottom-left-radius: 18px;
+}
+
+.bubble {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.bubble header,
+.record header {
   all: unset;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 5px;
+  gap: 0 var(--space-2);
+  margin-bottom: var(--space-1);
 }
 
 .post p {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: 17px/1.62 Georgia,"Times New Roman",serif;
 }
 
 .post.live p::after {
@@ -265,13 +348,36 @@ main>section {
   height: 1em;
   margin-left: 2px;
   vertical-align: -2px;
-  background: var(--accent);
+  background: var(--connector);
   animation: blink 1s steps(2) infinite;
 }
 
-.post .thought {
-  font-style: italic;
-  margin-bottom: 5px;
+.thought,
+.query,
+.backstage,
+.life-event p,
+[name=persona],
+[name=memory] {
+  font: var(--backstage)!important;
+}
+
+.thought {
+  color: var(--muted);
+  margin-bottom: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.record {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.query {
+  margin: 0;
+}
+
+.tension {
+  color: var(--tension);
 }
 
 #reply {
@@ -279,7 +385,7 @@ main>section {
   gap: 8px;
   align-items: flex-end;
   padding: 12px clamp(16px,4vw,44px);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 
 .empty {
@@ -290,32 +396,39 @@ main>section {
 
 .avatar {
   flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 700;
-  color: light-dark(#fff,#14161b);
-  background: light-dark(oklch(50% .12 var(--h)),oklch(78% .1 var(--h)));
+  width: 36px;
+  height: 36px;
 }
 
-.avatar.me {
-  background: var(--text);
+.avatar.person {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  font: 700 18px/1 var(--font-display);
   color: var(--surface);
+  background: var(--ink);
+}
+
+.member .avatar,
+#now .avatar {
+  width: 28px;
+  height: 28px;
+}
+
+.member .avatar.person {
+  font-size: 14px;
 }
 
 .agent {
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   background: var(--surface);
   margin-bottom: 10px;
 }
 
 .agent.speaking {
-  border-color: var(--accent);
+  border-color: var(--connector);
 }
 
 .agent.off .agent-head {
@@ -338,19 +451,18 @@ main>section {
 }
 
 .agent-status {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 
 .speaking .agent-status {
-  color: var(--accent);
+  color: var(--ink);
   font-weight: 600;
 }
 
 .agent-thought {
   margin: 8px 0 0;
-  font-size: 13px;
-  font-style: italic;
+  font: var(--backstage);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -363,7 +475,7 @@ main>section {
 }
 
 .actions button {
-  font-size: 13px;
+  font-size: 14px;
   padding: 3px 8px;
 }
 
@@ -372,8 +484,8 @@ main>section {
   width: 38px;
   height: 22px;
   padding: 0;
-  border-radius: 11px;
-  background: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--muted);
   border: 0;
   position: relative;
 }
@@ -391,7 +503,7 @@ main>section {
 }
 
 .switch[aria-checked=true] {
-  background: var(--accent);
+  background: var(--ink);
 }
 
 .switch[aria-checked=true]::after {
@@ -404,17 +516,6 @@ main>section {
   height: 9px;
   border-radius: 50%;
   background: var(--muted);
-}
-
-.dot.on {
-  background: var(--accent);
-  animation: pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  50% {
-    opacity: .3;
-  }
 }
 
 @keyframes blink {
@@ -431,34 +532,33 @@ main>section {
 }
 
 dialog {
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   background: var(--surface);
-  color: var(--text);
-  padding: 20px;
+  color: var(--ink);
+  padding: var(--space-4);
   width: min(520px,94vw);
 }
 
 dialog::backdrop {
-  background: #0008;
+  background: color-mix(in srgb,var(--night) 60%,transparent);
 }
 
 dialog h3 {
-  margin-bottom: 14px;
-  font-size: 18px;
+  margin-bottom: var(--space-3);
 }
 
 dialog label {
   display: block;
   margin-bottom: 12px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 
 dialog label>* {
   margin-top: 4px;
-  font-size: 15px;
-  color: var(--text);
+  font-size: 16px;
+  color: var(--ink);
 }
 
 .pair {
@@ -473,7 +573,7 @@ dialog label>* {
 }
 
 .form-error {
-  color: var(--error);
+  font-weight: 600;
   margin: 0 0 10px;
 }
 
@@ -495,7 +595,7 @@ dialog label>* {
 }
 
 .report {
-  max-width: 37rem;
+  max-width: 42rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -508,17 +608,12 @@ dialog label>* {
 
 .life-event {
   padding: 10px 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 
 .life-event p {
   margin: 4px 0 0;
   overflow-wrap: anywhere;
-}
-
-.life-event.minor {
-  color: var(--muted);
-  font-size: 13px;
 }
 
 #tabs {
@@ -529,14 +624,13 @@ dialog label>* {
 }
 
 #tabs button {
-  font-size: 13px;
+  font-size: 14px;
   padding: 3px 9px;
-  border-radius: 14px;
 }
 
 #tabs button[aria-current=true] {
-  background: var(--text);
-  border-color: var(--text);
+  background: var(--ink);
+  border-color: var(--ink);
   color: var(--surface);
 }
 
@@ -548,10 +642,14 @@ dialog label>* {
   display: inline-block;
   margin-right: 6px;
   padding: 0 7px;
-  border: 1px solid var(--accent);
-  border-radius: 10px;
-  color: var(--accent);
-  font-size: 12px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.badge.tension {
+  color: var(--tension);
 }
 
 .members {
@@ -567,9 +665,8 @@ dialog label>* {
 }
 
 .notice {
-  margin: 0;
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
+  margin-bottom: 0;
+  margin-top: var(--space-3);
   overflow-wrap: anywhere;
 }
 
@@ -592,12 +689,12 @@ summary {
 }
 
 a {
-  color: var(--accent);
+  color: var(--action);
 }
 
 dialog h4 {
-  margin: 22px 0 8px;
-  font-size: 15px;
+  margin: var(--space-4) 0 var(--space-2);
+  font: 600 16px/25px var(--font-text);
 }
 
 #saves {
@@ -610,7 +707,7 @@ dialog h4 {
   align-items: center;
   gap: 8px;
   padding: 8px 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 
 .save div:first-child {
@@ -620,7 +717,7 @@ dialog h4 {
 }
 
 .save button {
-  font-size: 13px;
+  font-size: 14px;
   padding: 3px 8px;
 }
 
@@ -632,7 +729,7 @@ fieldset {
 
 legend {
   padding: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -641,8 +738,8 @@ dialog .check {
   align-items: center;
   gap: 8px;
   margin: 6px 0;
-  font-size: 15px;
-  color: var(--text);
+  font-size: 16px;
+  color: var(--ink);
 }
 
 .check input {
